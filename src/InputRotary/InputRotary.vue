@@ -5,7 +5,7 @@ import {scalar, vec2} from 'linearly'
 import {range} from 'lodash-es'
 import {computed, ref, useTemplateRef, watch} from 'vue'
 
-import {Menu, type MenuItem, menuItemsOf} from '../Menu'
+import {Menu, type MenuItem} from '../Menu'
 import {Popover} from '../Popover'
 import {useMultiSelectStore} from '../stores/multiSelect'
 import {useThemeStore} from '../stores/theme'
@@ -21,7 +21,7 @@ import {useElementCenter} from '../use/useElementCenter'
 import {unsignedMod} from '../util'
 import * as V from '../validator'
 import type {InputRotaryProps} from './types'
-import {angleMenuItems} from './menu'
+import {angleMenu} from './menu'
 import {clampPosWithinRect} from './utils'
 
 const props = withDefaults(defineProps<InputRotaryProps>(), {
@@ -38,16 +38,16 @@ const emit = defineEmits<InputEmits>()
 // Right-click menu, opened at the cursor: bringing the angle within one turn, then what the host offers.
 const menuPosition = ref<[number, number]>([0, 0])
 const menuOpen = ref(false)
-const menuItems = computed<MenuItem[]>(() => {
-	const normalize = angleMenuItems(model.value, value => {
-		model.value = value
-		emit('confirm')
-	})
-	const offered = menuItemsOf(props.menuItems)
-	return normalize.length > 0 && offered.length > 0
-		? [...normalize, {separator: true as const}, ...offered]
-		: [...normalize, ...offered]
-})
+const menuItems = computed<MenuItem[]>(() =>
+	angleMenu(
+		model.value,
+		value => {
+			model.value = value
+			emit('confirm')
+		},
+		props.menuItems
+	)
+)
 function onContextMenu(e: MouseEvent) {
 	if (props.disabled || menuItems.value.length === 0) return
 	e.preventDefault()

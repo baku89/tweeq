@@ -1,4 +1,4 @@
-import type {MenuItem} from '../Menu'
+import {type MenuItem, type MenuItems, menuItemsOf} from '../Menu'
 import {unsignedMod} from '../util'
 
 /** The angle within [0, 360). */
@@ -40,4 +40,20 @@ export function angleMenuItems(
 	return children.length === 0
 		? []
 		: [{label: 'Normalize', icon: 'mdi:rotate-360', children}]
+}
+
+/**
+ * An angle's whole right-click menu: bringing it within one turn, ahead of what else is
+ * `offered` for it, with a line between the two where there are both.
+ */
+export function angleMenu(
+	value: number,
+	set: (value: number) => void,
+	offered: MenuItems | undefined
+): MenuItem[] {
+	const normalize = angleMenuItems(value, set)
+	const rest = menuItemsOf(offered)
+	return normalize.length > 0 && rest.length > 0
+		? [...normalize, {separator: true as const}, ...rest]
+		: [...normalize, ...rest]
 }

@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import {computed} from 'vue'
 
-import {angleMenuItems} from '../InputRotary/menu'
-import {type MenuItem, menuItemsOf} from '../Menu'
+import {angleMenu} from '../InputRotary/menu'
+import type {MenuItem} from '../Menu'
 
 import {displayedRange} from './display'
 import InputNumberBase from './InputNumberBase.vue'
@@ -22,15 +22,8 @@ const props = withDefaults(defineProps<InputNumberProps>(), {
 })
 
 // An angle offers to be brought within one turn, ahead of what else there is to do with it.
-const menuItems = (): MenuItem[] => {
-	const offered = menuItemsOf(props.menuItems)
-	const normalize = props.angle
-		? angleMenuItems(model.value, value => (model.value = value))
-		: []
-	return normalize.length > 0 && offered.length > 0
-		? [...normalize, {separator: true as const}, ...offered]
-		: [...normalize, ...offered]
-}
+const menuItems = (): MenuItem[] =>
+	angleMenu(model.value, value => (model.value = value), props.menuItems)
 
 const forwarded = computed(() => {
 	const {display, angle, ...given} = props
