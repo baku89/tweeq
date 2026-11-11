@@ -211,6 +211,11 @@ scroll-fade-mask(size = calc(var(--tq-input-height) / 2))
 	animation-timeline scroll(self)
 	animation-range unquote('0 var(--tq-scroll-fade-size), calc(100% - var(--tq-scroll-fade-size)) 100%')
 
+	// A dial grows past its row while reached for or turned, and is not to fade into the edge.
+	&:has(.TqInputRotary:hover),
+	&:has(.TqInputRotary.tweaking)
+		mask-image none
+
 reset-viewport(selector)
 	@import url('https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&display=swap')
 

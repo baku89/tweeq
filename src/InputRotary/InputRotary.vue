@@ -5,6 +5,8 @@ import {scalar, vec2} from 'linearly'
 import {range} from 'lodash-es'
 import {computed, ref, useTemplateRef, watch} from 'vue'
 
+import {Menu, type MenuItem, menuItemsOf} from '../Menu'
+import {Popover} from '../Popover'
 import {useMultiSelectStore} from '../stores/multiSelect'
 import {useThemeStore} from '../stores/theme'
 import {SvgIcon} from '../SvgIcon'
@@ -19,6 +21,7 @@ import {useElementCenter} from '../use/useElementCenter'
 import {unsignedMod} from '../util'
 import * as V from '../validator'
 import type {InputRotaryProps} from './types'
+import {angleMenuItems} from './menu'
 import {clampPosWithinRect} from './utils'
 
 const props = withDefaults(defineProps<InputRotaryProps>(), {
@@ -31,6 +34,26 @@ const theme = useThemeStore()
 const model = defineModel<number>({required: true})
 
 const emit = defineEmits<InputEmits>()
+
+// Right-click menu, opened at the cursor: bringing the angle within one turn, then what the host offers.
+const menuPosition = ref<[number, number]>([0, 0])
+const menuOpen = ref(false)
+const menuItems = computed<MenuItem[]>(() => {
+	const normalize = angleMenuItems(model.value, value => {
+		model.value = value
+		emit('confirm')
+	})
+	const offered = menuItemsOf(props.menuItems)
+	return normalize.length > 0 && offered.length > 0
+		? [...normalize, {separator: true as const}, ...offered]
+		: [...normalize, ...offered]
+})
+function onContextMenu(e: MouseEvent) {
+	if (props.disabled || menuItems.value.length === 0) return
+	e.preventDefault()
+	menuPosition.value = [e.clientX, e.clientY]
+	menuOpen.value = true
+}
 
 function signedAngleBetween(target: number, source: number) {
 	const ret = target - source
@@ -302,6 +325,7 @@ useCopyPaste({
 		:tweak-mode="tweakMode"
 		@focus="emit('focus')"
 		@blur="emit('blur')"
+		@contextmenu="onContextMenu"
 	>
 		<SvgIcon mode="block" class="rotary">
 			<circle class="circle" cx="16" cy="16" r="16" />
@@ -320,6 +344,16 @@ useCopyPaste({
 			<circle cx="16" cy="16" r="7" fill="transparent" stroke="none" />
 		</SvgIcon>
 	</button>
+	<Popover
+		v-if="menuOpen"
+		:reference="$root"
+		:placement="menuPosition"
+		:open="true"
+		teleport=".TqViewport"
+		@update:open="menuOpen = $event"
+	>
+		<Menu :items="menuItems" @close="menuOpen = false" />
+	</Popover>
 	<TweakOverlay v-if="tweaking">
 		<div class="overlay">
 			<svg>

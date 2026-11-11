@@ -104,6 +104,27 @@ const listHeightPx = ref(0)
 // option sits on the input; the down-arrow then nudges it upward to grow the
 // menu into the empty space above — macOS-style — until it fills the viewport.
 // A mutable ref (not a pure computed) because the auto-scroll moves it.
+/**
+ * How far down from the top of the window the list has to stay. An installed app draws under
+ * its title bar, where the system has its own controls in a corner (Window Controls Overlay):
+ * a list that would go beside or under them stays below the title bar.
+ */
+const topMargin = computed(() => {
+	// Read so that this is worked out again as the field moves and the window is resized.
+	const [left, right] = [rootBound.left.value, rootBound.right.value]
+	void windowHeight.value
+	const overlay = (
+		navigator as Navigator & {
+			windowControlsOverlay?: {visible: boolean; getTitlebarAreaRect(): DOMRect}
+		}
+	).windowControlsOverlay
+	if (!overlay?.visible) return VIEWPORT_MARGIN
+	const titlebar = overlay.getTitlebarAreaRect()
+	// What is free of the controls is the title bar's own area: outside of it, across, they are.
+	const besideControls = left - 2 < titlebar.left || right + 2 > titlebar.right
+	return besideControls ? titlebar.bottom + VIEWPORT_MARGIN : VIEWPORT_MARGIN
+})
+
 const dropdownTop = ref(VIEWPORT_MARGIN)
 
 function initDropdownTop() {
@@ -119,7 +140,8 @@ function initDropdownTop() {
 
 	const listHeight =
 		listHeightPx.value || props.options.length * itemH + SELECT_CHROME * 2
-	const available = windowHeight.value - margin * 2
+	const top = topMargin.value
+	const available = windowHeight.value - margin - top
 
 	// Fits → cap so the whole list stays on screen (no cropping). Taller → keep
 	// at least one row visible; the box still reaches the bottom edge (via
@@ -129,7 +151,7 @@ function initDropdownTop() {
 			? windowHeight.value - margin - listHeight
 			: windowHeight.value - margin - itemH
 
-	dropdownTop.value = scalar.clamp(idealTop, margin, Math.max(margin, maxTop))
+	dropdownTop.value = scalar.clamp(idealTop, top, Math.max(top, maxTop))
 }
 
 const popoverPlacement = computed<vec2 | 'bottom'>(() => {
@@ -246,9 +268,9 @@ function startAutoScroll(dir: -1 | 1) {
 			// Reveal more below: first grow the menu upward into the empty space
 			// above (macOS-style), and only scroll the content once it has filled
 			// the viewport.
-			if (dropdownTop.value > VIEWPORT_MARGIN) {
+			if (dropdownTop.value > topMargin.value) {
 				dropdownTop.value = Math.max(
-					VIEWPORT_MARGIN,
+					topMargin.value,
 					dropdownTop.value - AUTO_SCROLL_SPEED
 				)
 			} else {
@@ -285,9 +307,9 @@ function onWheel(e: WheelEvent) {
 	// guard stops a fully-visible list from drifting up off the input.)
 	const visible = Math.min(s.scrollHeight, selectMaxHeight.value)
 	const moreBelow = s.scrollTop + visible < s.scrollHeight - 0.5
-	if (dy > 0 && dropdownTop.value > VIEWPORT_MARGIN && moreBelow) {
+	if (dy > 0 && dropdownTop.value > topMargin.value && moreBelow) {
 		e.preventDefault()
-		const grow = Math.min(dy, dropdownTop.value - VIEWPORT_MARGIN)
+		const grow = Math.min(dy, dropdownTop.value - topMargin.value)
 		dropdownTop.value -= grow
 		s.scrollTop += dy - grow
 		updateScrollArrows()

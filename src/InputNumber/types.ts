@@ -32,4 +32,6 @@ export interface InputNumberProps extends InputBoxProps {
 	expression?: (text: string) => string | null
 	/** Value restored by the right-click "Reset to Default" menu item. */
 	default?: number
+	/** It is an angle in degrees: its right-click menu offers to bring it within one turn. */
+	angle?: boolean
 }

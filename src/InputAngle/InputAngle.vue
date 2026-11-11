@@ -37,6 +37,7 @@ const showNumber = computed(() => width.value > theme.inputHeight * 4)
 			v-model="model"
 			class="number"
 			suffix="°"
+			angle
 			@focus="emit('focus')"
 			@blur="emit('blur')"
 			@confirm="emit('confirm')"
