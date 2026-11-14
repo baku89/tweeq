@@ -11,6 +11,10 @@ interface BaseMenu {
 	icon?: string
 	label: string
 	shortLabel?: string
+	/** Said after the label, quieter, as what it comes to. */
+	detail?: string
+	/** The color of what it says, as one kind of item is told from the rest. */
+	color?: string
 	perform?: () => void
 	children?: MenuItem[]
 }
@@ -169,6 +173,7 @@ function inTriangle(p: Pt, a: Pt, b: Pt, c: Pt): boolean {
 						candidateIndex !== index &&
 						'children' in menu,
 				}"
+				:style="menu.color ? {'--tq-menu-item-color': menu.color} : undefined"
 				@click="onClick(menu)"
 				@pointerenter="onItemEnter(index, $event)"
 			>
@@ -176,6 +181,7 @@ function inTriangle(p: Pt, a: Pt, b: Pt, c: Pt): boolean {
 				<span v-else />
 				<div class="label-container">
 					<span class="label">{{ menu.shortLabel ?? menu.label }}</span>
+					<span v-if="menu.detail" class="detail">{{ menu.detail }}</span>
 					<BindIcon
 						v-if="'bindIcon' in menu && menu.bindIcon"
 						class="bind-icon"
@@ -227,6 +233,7 @@ function inTriangle(p: Pt, a: Pt, b: Pt, c: Pt): boolean {
 	line-height var(--tq-input-height)
 	align-items center
 	border-radius var(--tq-radius-input)
+	color var(--tq-menu-item-color, inherit)
 
 	// Highlight is driven by hoverIndex (not :hover) so the safe-triangle can keep
 	// the open item lit while the cursor cuts across siblings toward the submenu.
@@ -254,6 +261,13 @@ function inTriangle(p: Pt, a: Pt, b: Pt, c: Pt): boolean {
 
 .bind-icon
 	opacity .5
+
+.detail
+	margin-right 1em
+	opacity .6
+	font-family var(--tq-font-numeric)
+	font-variant-numeric tabular-nums
+	white-space nowrap
 
 .group-chevron
 	margin-right -6px

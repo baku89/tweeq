@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {useMagicKeys, useRafFn} from '@vueuse/core'
 import {scalar, vec2} from 'linearly'
-import {computed, ref, useTemplateRef, watch} from 'vue'
+import {computed, ref, toRef, useTemplateRef, watch} from 'vue'
 
 import {Icon} from '../Icon'
 import {type InputPositionProps} from '../InputPosition'
@@ -69,6 +69,7 @@ const overlayCenter = ref<readonly [number, number]>([0, 0])
 const OVERLAY_REACH = 75
 
 const {dragging: tweaking} = useDrag($button, {
+	disabled: toRef(() => props.disabled ?? false),
 	lockPointer: true,
 	dragDelaySeconds: 0,
 	onDragStart() {
@@ -161,7 +162,7 @@ function decompose(value?: number | vec2): vec2 | undefined {
 </script>
 
 <template>
-	<button ref="$button" class="TqInputTranslate">
+	<button ref="$button" class="TqInputTranslate" :disabled="disabled">
 		<Icon class="grid-icon" icon="mingcute:dot-grid-fill" />
 		<TweakOverlay
 			v-if="overlayMounted"
@@ -203,8 +204,14 @@ function decompose(value?: number | vec2): vec2 | undefined {
 	&:focus-visible
 		button-focus-style()
 
-	&:hover
+	&:not(:disabled):hover
 		background var(--tq-color-accent-hover)
+
+	&:disabled
+		input-disabled()
+
+		.grid-icon
+			color var(--tq-color-text-subtle)
 
 .grid-icon
 	color var(--tq-color-on-accent)

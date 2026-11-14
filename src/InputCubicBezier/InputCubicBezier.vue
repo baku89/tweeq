@@ -31,6 +31,7 @@ const easingPath = computed(() => {
 		class="TqInputCubicBezier"
 		:class="{open}"
 		v-bind="$attrs"
+		:disabled="disabled"
 		@click="open = true"
 	>
 		<svg class="icon" viewBox="0 0 1 1">
@@ -59,8 +60,14 @@ const easingPath = computed(() => {
 	hover-transition(background)
 	background var(--tq-color-accent-hover)
 
-	&:hover, &.open
+	&:not(:disabled):hover, &.open
 		background var(--tq-color-tinted-input-active)
+
+	&:disabled
+		input-disabled()
+
+		path
+			stroke var(--tq-color-text-subtle)
 
 .icon
 	display block

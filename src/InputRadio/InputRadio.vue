@@ -16,6 +16,7 @@ type Props = LabelizerProps<T> & {
 	modelValue: T
 	icons?: string[]
 	tooltips?: string[]
+	disabled?: boolean
 }
 
 const model = defineModel<T>({required: true})
@@ -219,7 +220,7 @@ function endDrag() {
 }
 
 function onPointerDown(e: PointerEvent) {
-	if (e.button !== 0) return
+	if (e.button !== 0 || props.disabled) return
 	// Suppress the native label/radio click (and its focus): otherwise releasing
 	// after a drag re-fires a click on the originally pressed segment, snapping
 	// the value back to where the drag started.
@@ -238,7 +239,7 @@ onBeforeUnmount(endDrag)
 	<ul
 		ref="$ul"
 		class="TqInputRadio"
-		:class="[mode, {vertical, iconOnly: !showLabel}]"
+		:class="[mode, {vertical, iconOnly: !showLabel, disabled}]"
 		@pointerdown="onPointerDown"
 	>
 		<div
@@ -261,6 +262,7 @@ onBeforeUnmount(endDrag)
 				type="radio"
 				:name="id"
 				:checked="model === value"
+				:disabled="disabled"
 				@change="onChange(index)"
 			/>
 			<label
@@ -322,6 +324,16 @@ onBeforeUnmount(endDrag)
 	// a click doesn't focus since pointerdown preventDefaults).
 	&:focus-within
 		box-shadow 0 0 0 1px var(--tq-color-accent)
+
+	// Outlined, with the one chosen in gray where the accent was.
+	&.disabled
+		input-disabled()
+
+		.indicator
+			background var(--tq-color-border)
+
+		label.active
+			color var(--tq-color-text-mute)
 
 	// Stacked fallback: one clean column, the control grows in height.
 	&.vertical

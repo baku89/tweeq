@@ -37,11 +37,27 @@ const color = computed(() => {
 	return chroma('black')
 })
 
-const opaqueColor = computed(() => color.value.alpha(1).hex())
+/** What is no color, as `none` is: a pad struck through, and a code that is yet to be written. */
+const absent = computed(() => !chroma.valid(model.value))
+
+/** It stands for several colors that differ, which no one code or alpha says. */
+const isMixed = computed(() => (props.mixed?.length ?? 0) > 1)
+
+const opaqueColor = computed(() =>
+	absent.value || isMixed.value ? '' : color.value.alpha(1).hex()
+)
+
+/** No code is what there is to show where there is no color, and nothing wrong with it. */
+const codeValidator: V.Validator<string> = value =>
+	value === '' && (absent.value || isMixed.value)
+		? {value, log: []}
+		: V.colorCode(value)
 
 const alpha = computed(() => color.value.alpha() * 100)
 
 function onInputOpaqueColor(value: string) {
+	if (value === '') return
+
 	const color = chroma(value)
 
 	if (color.alpha() * 100 !== alpha.value) {
@@ -74,15 +90,18 @@ function onUpdateAlpha(value: number) {
 			:class="{'pad-tweaking': padTweaking}"
 			font="monospace"
 			:modelValue="opaqueColor"
-			:validator="V.colorCode"
-			:inlinePosition="props.alpha ? 'middle' : 'end'"
+			:validator="codeValidator"
+			:placeholder="isMixed ? 'Mixed' : 'None'"
+			:inlinePosition="props.alpha && !absent && !isMixed ? 'middle' : 'end'"
+			:disabled="disabled"
+			:menuItems="menuItems"
 			@update:modelValue="onInputOpaqueColor"
 			@focus="emit('focus')"
 			@blur="emit('blur')"
 			@confirm="emit('confirm')"
 		/>
 		<InputNumber
-			v-if="props.alpha && showColorCode"
+			v-if="props.alpha && showColorCode && !absent && !isMixed"
 			class="alpha"
 			:modelValue="alpha"
 			:validator="V.colorCode"
@@ -90,6 +109,8 @@ function onUpdateAlpha(value: number) {
 			:min="0"
 			:max="100"
 			inlinePosition="end"
+			:disabled="disabled"
+			:menuItems="menuItems"
 			@update:modelValue="onUpdateAlpha"
 		/>
 	</InputGroup>

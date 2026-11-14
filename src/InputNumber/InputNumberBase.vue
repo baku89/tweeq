@@ -838,7 +838,7 @@ const barStyle = computed<StyleValue>(() => {
 		cursor ew-resize
 
 // Until it has focus, the whole field is there to drag.
-.TqInputNumber:not(:focus-within)
+.TqInputNumber:not(:focus-within):not(:has(:disabled))
 	cursor ew-resize
 
 // Unranged: a horizontal scrub grip over the left-icon area. Inert until the

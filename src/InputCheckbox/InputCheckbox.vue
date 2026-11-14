@@ -81,7 +81,7 @@ const {tweakingValue, subfocus} = useInputSwitch({
 
 		label
 			pointer-events none
-			color var(--tq-color-text-mute)
+			color var(--tq-color-text-subtle)
 
 .checkbox
 	position relative

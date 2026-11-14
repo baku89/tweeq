@@ -198,6 +198,8 @@ const DRAG_THRESHOLD = 4
 function onPointerDown(e: PointerEvent) {
 	if (e.button !== 0 || drag || !props.sortable) return
 	const target = e.target as Element
+	// What is pressed in a handle is for itself, as a button pulled from is.
+	if (target.closest('[data-tq-array-handle] :is(button, input, textarea)')) return
 	const itemEl = target.closest('[data-tq-array-handle]')?.closest('.TqInputArrayItem')
 	// A handle of this list, not of a list nested inside an item.
 	if (!itemEl || itemEl.parentElement !== $root.value) return

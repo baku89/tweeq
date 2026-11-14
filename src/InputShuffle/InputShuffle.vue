@@ -22,7 +22,7 @@ function shuffle() {
 </script>
 
 <template>
-	<button class="TqInputShuffle" @click="shuffle">
+	<button class="TqInputShuffle" :disabled="disabled" @click="shuffle">
 		<Icon
 			v-if="icon"
 			class="icon"
@@ -93,9 +93,13 @@ function shuffle() {
 	&:focus-visible
 		background var(--tq-color-accent-hover)
 
-	&:hover
+	&:not(:disabled):hover
 		background var(--tq-color-accent)
 		color var(--tq-color-on-accent)
+
+	&:disabled
+		cursor not-allowed
+		color var(--tq-color-text-subtle)
 
 .icon
 	width var(--tq-input-height)

@@ -14,7 +14,7 @@ const generate = (prev: number) => fromNumber(0, props.range)(prev)
 
 <template>
 	<div class="TqInputSeed">
-		<InputShuffle v-model="model" :generate="generate" />
+		<InputShuffle v-model="model" :generate="generate" :disabled="disabled" />
 		<InputNumber
 			v-model="model"
 			class="number"

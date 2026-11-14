@@ -9,7 +9,7 @@ import {
 import chroma from 'chroma-js'
 import Color from 'colorjs.io'
 import {scalar, vec2} from 'linearly'
-import {computed, ref, shallowRef, useTemplateRef, watch} from 'vue'
+import {computed, ref, shallowRef, toRef, useTemplateRef, watch} from 'vue'
 
 import {GlslCanvas} from '../GlslCanvas'
 import {Popover} from '../Popover'
@@ -112,6 +112,7 @@ useEventListener($button, 'pointerdown', () => {
 })
 
 const {origin, dragging: tweaking} = useDrag($button, {
+	disabled: toRef(() => props.disabled ?? false),
 	lockPointer: true,
 	onClick() {
 		if (multi.multiSelected) return
@@ -269,14 +270,31 @@ const tweakUIOffset = computed(() => {
 	}
 })
 
+/** What is no color, as `none` is, which is struck through from corner to corner. */
+const absent = computed(() => !chroma.valid(model.value))
+
 const defaultButtonStyle = computed(() => {
 	// A string that is no color, as `none` is, has nothing to contrast.
 	const contrast = chroma.valid(model.value)
 		? Color.contrastWCAG21(model.value, theme.backgroundColor)
 		: 0
 
+	// Several colors are stripes of each, slanted, as wide as one another, with no color being white.
+	const mixed = props.mixed ?? []
+	if (mixed.length > 1) {
+		const stops = mixed.map((each, i) => {
+			const color = chroma.valid(each) ? each : 'white'
+			return `${color} ${(i / mixed.length) * 100}% ${((i + 1) / mixed.length) * 100}%`
+		})
+		return {
+			color: 'transparent',
+			background: `linear-gradient(135deg, ${stops.join(', ')})`,
+			'--outline': 'var(--tq-color-border)',
+		}
+	}
+
 	return {
-		color: model.value,
+		color: absent.value ? 'transparent' : model.value,
 		'--outline': contrast > 1.1 ? 'transparent' : 'var(--tq-color-border)',
 	}
 })
@@ -426,12 +444,13 @@ defineOptions({
 		ref="$button"
 		v-bind="$attrs"
 		class="TqInputColorPad"
+		:disabled="disabled"
 		:class="{focus: (open && temporarilyHidePopup) || multi.subfocus}"
 	>
 		<slot>
 			<div
 				class="default-button"
-				:class="{open, tweaking}"
+				:class="{open, tweaking, absent: absent && (mixed?.length ?? 0) < 2}"
 				:style="defaultButtonStyle"
 				:inline-position="inlinePosition"
 				:block-position="blockPosition"
@@ -510,10 +529,20 @@ defineOptions({
 <style lang="stylus" scoped>
 @import './common.styl'
 
+$color-absent = #e5252a
+
 .TqInputColorPad
 	width fit-content
 	position relative
 	display flex
+
+	// The color is still to be read, so it is faded rather than taken away.
+	&:disabled
+		cursor not-allowed
+
+		.default-button
+			opacity .4
+			--outline var(--tq-color-border) !important
 
 .default-button
 	position relative
@@ -526,9 +555,12 @@ defineOptions({
 	use-input-position()
 	box-shadow inset 0 0 0 1px var(--outline)
 
+	&.absent
+		background white linear-gradient(to top right, transparent calc(50% - 1px), $color-absent calc(50% - 1px), $color-absent calc(50% + 1px), transparent calc(50% + 1px))
+
 	.TqInputColorPad:focus &,
 	.TqInputColorPad.focus &,
-	&:hover, &.tweaking
+	.TqInputColorPad:not(:disabled) &:hover, &.tweaking
 		--outline var(--tq-color-accent) !important
 		box-shadow 0 0 0 1px var(--outline)
 

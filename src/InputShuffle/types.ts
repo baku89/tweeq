@@ -7,4 +7,5 @@ export interface InputShuffleProps<T> {
 	generate: (prev: T) => T
 	/** Override the default dice icon (e.g. a key for a password generator). */
 	icon?: string
+	disabled?: boolean
 }

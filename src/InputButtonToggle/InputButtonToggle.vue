@@ -63,6 +63,15 @@ defineProps<InputButtonToggleProps>()
 		&:not(:disabled):hover
 			background var(--tq-color-accent-hover)
 
+	// Outlined, and filled with gray where it is on, as a disabled checkbox is.
+	&:disabled
+		input-disabled()
+
+		&.checked
+			background var(--tq-color-border)
+			box-shadow none
+			color var(--tq-color-text-mute)
+
 	&:has(.label)
 		padding 0 .7em
 

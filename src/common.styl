@@ -79,6 +79,22 @@ input-chevron()
 	opacity .4
 	hover-transition(opacity)
 
+// An input that is not to be touched, whatever kind it is: nothing fills it, a
+// line goes around it, what it says is a step past mute (which a label beside
+// it already is), and the cursor says so. What was mute in it (a prefix, an
+// icon) comes down with the text, so that none of it is darker.
+input-disabled()
+	cursor not-allowed
+	background transparent
+	box-shadow inset 0 0 0 1px var(--tq-color-border)
+	--tq-color-accent var(--tq-color-border)
+	--tq-color-accent-hover var(--tq-color-border)
+	--tq-color-accent-soft var(--tq-color-border-subtle)
+	--tq-color-accent-soft-hover var(--tq-color-border-subtle)
+	--tq-color-input-hover transparent
+	--tq-color-text var(--tq-color-text-subtle)
+	--tq-color-text-mute var(--tq-color-text-subtle)
+
 use-input-align()
 	&[align=left]
 		text-align left

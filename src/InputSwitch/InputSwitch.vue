@@ -26,7 +26,7 @@ const {tweakingValue, subfocus} = useInputSwitch({
 </script>
 
 <template>
-	<div class="TqInputSwitch">
+	<div class="TqInputSwitch" :class="{disabled}">
 		<div ref="track" class="track" :class="{subfocus}">
 			<input
 				:id="id"
@@ -34,6 +34,7 @@ const {tweakingValue, subfocus} = useInputSwitch({
 				:checked="!!model"
 				class="input"
 				type="checkbox"
+				:disabled="disabled"
 			/>
 			<div class="handle" :class="{tweaking: tweakingValue !== null}" />
 		</div>
@@ -50,6 +51,29 @@ const {tweakingValue, subfocus} = useInputSwitch({
 	display flex
 	align-items center
 	gap 1em
+
+	// As a disabled checkbox is: an outline with nothing in it, and gray where
+	// it is on, so that which way it is can still be read.
+	&.disabled
+		cursor not-allowed
+
+		.track, .track:hover
+			background-color transparent
+			box-shadow inset 0 0 0 1px var(--tq-color-border)
+
+		.track:has(:checked)
+			background-color var(--tq-color-text-subtle)
+			box-shadow none
+
+		.handle
+			background-color var(--tq-color-border)
+
+		:checked + .handle
+			background-color var(--tq-color-background)
+
+		label
+			pointer-events none
+			color var(--tq-color-text-subtle)
 
 .track
 	position relative

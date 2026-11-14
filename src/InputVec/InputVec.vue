@@ -70,6 +70,7 @@ function commitConfirm() {
 			:leftIcon="leftIconAt(i)"
 			:precision="precision"
 			:suffix="suffix"
+			:disabled="disabled"
 			:modelValue="v"
 			:inline-position="inlinePositionAt(i)"
 			@update:modelValue="commitChange(i, $event)"

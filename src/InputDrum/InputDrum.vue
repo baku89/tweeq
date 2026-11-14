@@ -301,9 +301,12 @@ function onKeyDown(e: KeyboardEvent) {
 		box-shadow 0 0 0 1px var(--tq-color-accent)
 		outline none
 
+	// It is the root that is under the pointer, for the cursor to say so.
 	&.disabled
-		opacity 0.5
-		pointer-events none
+		input-disabled()
+
+		*
+			pointer-events none
 
 // Clips + fades the strip here (not on the root) so the focus ring stays crisp.
 // The fade band is a fixed width (≈one cell), not a percentage, so a wider drum

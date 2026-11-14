@@ -7,6 +7,7 @@ import {
 	computed,
 	nextTick,
 	ref,
+	toRef,
 	useTemplateRef,
 	watch,
 	watchSyncEffect,
@@ -108,6 +109,7 @@ const tweakLocal = ref(0)
 let tweakAccumlated = 0
 
 const {dragging: tweaking} = useDrag($input, {
+	disabled: toRef(() => props.disabled ?? false),
 	lockPointer: true,
 	onClick(_, e) {
 		const target = e.target as HTMLElement
@@ -388,6 +390,7 @@ const hourTick = computed(() => {
 		:block-position="blockPosition"
 		:ignoreInput="!focused"
 		:active="multi.subfocus"
+		:disabled="disabled"
 		font="numeric"
 		leftIcon="mdi-clock"
 		align="center"
@@ -473,7 +476,7 @@ const hourTick = computed(() => {
 	padding .1em .2em
 	border-radius var(--tq-radius-input)
 
-	.TqInputTime:hover &.tweak
+	.TqInputTime:not(:has(:disabled)):hover &.tweak
 		background set-alpha(--tq-color-text-subtle, .3)
 
 .digit-label
@@ -484,7 +487,7 @@ const hourTick = computed(() => {
 	transform translate(-50%, 0)
 	display none
 
-	.TqInputTime:hover &
+	.TqInputTime:not(:has(:disabled)):hover &
 		display block
 
 .separator

@@ -375,7 +375,7 @@ function onEnter() {
 }
 
 function onInputPointerdown(e: PointerEvent) {
-	if (e.isPrimary) {
+	if (e.isPrimary && !props.disabled) {
 		open.value = true
 	}
 }
@@ -430,7 +430,7 @@ onBeforeUnmount(() => {
 	<div
 		ref="$root"
 		class="TqInputDropdown"
-		:class="{open}"
+		:class="{open, disabled}"
 		v-bind="$attrs"
 		:align="align"
 		:disabled="disabled"
@@ -545,6 +545,16 @@ $right-arrow-width = 1em
 	flex-grow 1
 	height var(--tq-input-height)
 
+	// The field draws itself as disabled; what lies over it follows.
+	&.disabled
+		cursor not-allowed
+
+		.field
+			cursor not-allowed
+
+		.value-display
+			color var(--tq-color-text-subtle)
+
 // IMPORTANT: this class must NOT be `input`. InputTextBase has its own
 // `.input { position: absolute; inset: 0 .5em }` for its internal text element;
 // since InputString's root carries that same scope, naming the wrapper child
@@ -593,7 +603,7 @@ $right-arrow-width = 1em
 	input-chevron()
 	pointer-events none
 
-	.TqInputDropdown:hover &,
+	.TqInputDropdown:not(.disabled):hover &,
 	.TqInputDropdown:focus-within &
 		opacity 1
 

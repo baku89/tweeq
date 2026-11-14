@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type {editor} from 'monaco-editor'
-import {computed, ref} from 'vue'
+import {computed, ref, shallowRef, watch} from 'vue'
 
 import {MonacoEditor} from '../MonacoEditor'
 import type {InputCodeProps} from './types'
@@ -28,9 +28,24 @@ const options = computed<editor.IStandaloneEditorConstructionOptions>(() => ({
 		alwaysConsumeMouseWheel: false,
 	},
 	...props.options,
+	...(props.disabled ? {readOnly: true, domReadOnly: true} : {}),
 }))
 
+// The editor takes its options once, so what changes later is told to it.
+const mounted = shallowRef<editor.IStandaloneCodeEditor>()
+
+watch(
+	() => props.disabled ?? false,
+	disabled => {
+		mounted.value?.updateOptions({
+			readOnly: disabled || (props.options?.readOnly ?? false),
+			domReadOnly: disabled || (props.options?.domReadOnly ?? false),
+		})
+	}
+)
+
 function onMount(editor: editor.IStandaloneCodeEditor) {
+	mounted.value = editor
 	contentHeight.value = editor.getContentHeight()
 	editor.onDidContentSizeChange(e => {
 		contentHeight.value = e.contentHeight
@@ -43,6 +58,7 @@ function onMount(editor: editor.IStandaloneCodeEditor) {
 	<!-- It fits what is in it, from one line, like the other inputs. -->
 	<div
 		class="TqInputCode"
+		:class="{disabled}"
 		:style="{
 			'--line-height': `${LINE_HEIGHT}px`,
 			height: `calc(${contentHeight}px + var(--tq-input-height) - ${LINE_HEIGHT}px)`,
@@ -75,6 +91,15 @@ function onMount(editor: editor.IStandaloneCodeEditor) {
 
 	&:focus-within
 		box-shadow 0 0 0 1px var(--tq-color-accent)
+
+	// Read, and not written: the code keeps its colors, but faded, and the
+	// pointer goes to the root for the cursor to say so.
+	&.disabled
+		input-disabled()
+
+		.monaco-editor
+			opacity .5
+			pointer-events none
 
 .monaco-editor
 	position absolute !important

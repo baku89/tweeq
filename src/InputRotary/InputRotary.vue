@@ -3,7 +3,7 @@ import {Path, Rect} from '@baku89/pave'
 import {useFocus, useMagicKeys, useWindowSize} from '@vueuse/core'
 import {scalar, vec2} from 'linearly'
 import {range} from 'lodash-es'
-import {computed, ref, useTemplateRef, watch} from 'vue'
+import {computed, ref, toRef, useTemplateRef, watch} from 'vue'
 
 import {Menu, type MenuItem} from '../Menu'
 import {Popover} from '../Popover'
@@ -80,6 +80,7 @@ const {
 	origin,
 	xy,
 } = useDrag($root, {
+	disabled: toRef(() => props.disabled ?? false),
 	dragDelaySeconds: 0,
 	onDragStart({xy}) {
 		initialValueOnTweak.value = local.value = model.value
@@ -323,6 +324,7 @@ useCopyPaste({
 		class="TqInputRotary"
 		:class="{tweaking, subfocus: multi.subfocus}"
 		:tweak-mode="tweakMode"
+		:disabled="disabled"
 		@focus="emit('focus')"
 		@blur="emit('blur')"
 		@contextmenu="onContextMenu"
@@ -403,11 +405,26 @@ useCopyPaste({
 	height var(--tq-input-height)
 	z-index 1
 
-	&:hover, &.tweaking
+	&:not(:disabled):hover, &.tweaking
 		z-index 2
 
 		.rotary
 			transform scale(1.8)
+
+	// A ring with its tip, and nothing in it, as the other inputs are outlined.
+	&:disabled
+		cursor not-allowed
+
+		.circle
+			fill transparent
+			stroke var(--tq-color-border)
+			stroke-width 2
+			// The line is half outside of the circle, where it would be cut.
+			transform-origin 16px 16px
+			transform scale(.94)
+
+		.tip
+			stroke var(--tq-color-text-subtle)
 
 	&:focus,
 	&.subfocus
@@ -428,12 +445,12 @@ useCopyPaste({
 	fill var(--tq-color-accent)
 	stroke none
 
-	&:hover,
+	.TqInputRotary:not(:disabled) &:hover,
 	.TqInputRotary:focus-visible &,
-	.TqInputRotary:hover[tweak-mode=relative] &
+	.TqInputRotary:not(:disabled):hover[tweak-mode=relative] &
 		fill var(--tq-color-accent-hover)
 
-	.TqInputRotary:hover[tweak-mode=absolute] &
+	.TqInputRotary:not(:disabled):hover[tweak-mode=absolute] &
 		fill var(--tq-color-accent-soft)
 
 .absolute-mode-area
@@ -446,7 +463,7 @@ useCopyPaste({
 	stroke-width 3
 	stroke-linecap round
 
-	[tweak-mode=absolute]:hover &
+	[tweak-mode=absolute]:not(:disabled):hover &
 		stroke var(--tq-color-accent-hover)
 
 .overlay

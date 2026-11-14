@@ -52,6 +52,7 @@ function recordValueOnEdit() {
 		<InputVec
 			:modelValue="model"
 			:icon="['mdi:arrow-left-right', 'mdi:arrow-up-down']"
+			:disabled="disabled"
 			@update:modelValue="onUpdate"
 			@focus="recordValueOnEdit"
 			@confirm="emit('confirm')"
@@ -59,9 +60,9 @@ function recordValueOnEdit() {
 		/>
 		<Icon
 			class="chain"
-			:class="{active: keepRatio}"
+			:class="{active: keepRatio, disabled}"
 			:icon="keepRatio ? 'radix-icons:link-1' : 'radix-icons:link-none-1'"
-			@click="keepRatio = !keepRatio"
+			@click="disabled || (keepRatio = !keepRatio)"
 		/>
 	</div>
 </template>
@@ -90,6 +91,10 @@ function recordValueOnEdit() {
 
 		&:hover
 			color var(--tq-color-accent-hover)
+
+	&.disabled, &.disabled:hover
+		cursor not-allowed
+		color var(--tq-color-text-subtle)
 
 :deep(.TqInputNumber:not(:first-child))
 	.icon.left

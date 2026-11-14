@@ -5,4 +5,5 @@ export interface InputVecProps<T extends readonly number[]> {
 	icon?: string[] | string
 	precision?: number
 	suffix?: string
+	disabled?: boolean
 }

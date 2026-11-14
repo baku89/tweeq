@@ -322,11 +322,11 @@ function onEnter(e: KeyboardEvent) {
 
 	// Disabled
 	&:has(.input:disabled)
-		background transparent
-		--tq-color-accent var(--tq-color-text-border)
-		--tq-color-accent-soft var(--tq-color-border-subtle)
-		--tq-color-text var(--tq-color-text-mute)
-		box-shadow inset 0 0 0 1px var(--tq-color-border)
+		input-disabled()
+
+		// Nothing in it is to be pressed, an icon or a chevron included.
+		.icon, .chevron
+			pointer-events none
 
 	// Invalid
 	&.invalid

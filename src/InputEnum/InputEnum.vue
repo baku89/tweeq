@@ -28,6 +28,7 @@ const icons = computed(() => (props.icons ? [...props.icons] : undefined))
 		:options="options"
 		:icons="icons"
 		:labelizer="labelizer"
+		:disabled="disabled"
 		@focus="$emit('focus')"
 		@blur="$emit('blur')"
 		@confirm="$emit('confirm')"

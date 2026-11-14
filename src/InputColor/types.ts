@@ -1,3 +1,4 @@
+import type {MenuItems} from '../Menu'
 import type {InputBoxProps} from '../types'
 
 export type ColorChannel = 'r' | 'g' | 'b' | 'a' | 'h' | 's' | 'v'
@@ -57,4 +58,12 @@ export interface InputColorProps extends InputBoxProps {
 	alpha?: boolean
 	pickers?: ColorPickerComponent[]
 	presets?: string[]
+	/**
+	 * The colors it stands for, where it is the color of several things that differ: it shows
+	 * them side by side in place of the one, and says that they are mixed in place of its code.
+	 * What is chosen is still one color, for all of them.
+	 */
+	mixed?: readonly string[]
+	/** What its right-click menu has, on its code and on how opaque it is. */
+	menuItems?: MenuItems
 }
