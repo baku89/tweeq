@@ -1,11 +1,21 @@
 <script setup lang="ts">
 import type {IconSequence} from 'bndr-js'
-import {computed, ref, useTemplateRef} from 'vue'
+import {
+	computed,
+	inject,
+	onBeforeUnmount,
+	onMounted,
+	provide,
+	ref,
+	useTemplateRef,
+	watch,
+} from 'vue'
 
 import {BindIcon} from '../BindIcon'
 import {Icon} from '../Icon'
 import Popover from '../Popover/Popover.vue'
 import {useThemeStore} from '../stores/theme'
+import {menuItemsMatching, nextMenuIndex} from './items'
 
 interface BaseMenu {
 	icon?: string
@@ -22,6 +32,16 @@ interface BaseMenu {
 export interface MenuCommand extends BaseMenu {
 	perform: () => void
 	bindIcon?: IconSequence
+	/**
+	 * It is something that is so or not, and choosing it has it the other way: a box at its end,
+	 * ticked where it is so, and with the tick only faintly there where it is not.
+	 */
+	checked?: boolean
+	/**
+	 * Something at the end of it to take hold of and pull away, as a link is pulled onto what it
+	 * is to: pressing it starts that, from where it was pressed, and the menu closes behind it.
+	 */
+	drag?: {icon: string; start: (event: PointerEvent) => void}
 }
 
 export interface MenuGroup extends BaseMenu {
@@ -52,9 +72,79 @@ function onClick(menu: MenuItem) {
 	}
 }
 
+/** What is pulled away from an item goes on from under the pointer, with the menu gone. */
+function onDragPress(start: (event: PointerEvent) => void, event: PointerEvent) {
+	if (event.button !== 0) return
+	start(event)
+	emit('close')
+}
+
 const theme = useThemeStore()
 
 const hoverIndex = ref(-1)
+
+// --- Typing narrows it ---------------------------------------------------------
+// A menu takes what is typed while it is open, as a dropdown does, so that a long
+// one is got through without reading it all: what answers to it is listed, the
+// nearest first, with what is in its submenus among the rest. Only the menu that
+// was opened listens, and not the submenus that open out of it.
+const NESTED = 'TqMenuNested'
+const nested = inject(NESTED, false)
+provide(NESTED, true)
+
+const query = ref('')
+const shown = computed(() => menuItemsMatching(props.items, query.value))
+
+/** Light the item at `index`, as the pointer coming onto it does. */
+function light(index: number) {
+	hoverIndex.value = index
+	candidateIndex.value = index
+	$lists.value?.[index]?.scrollIntoView({block: 'nearest'})
+}
+
+// What is nearest is what Enter takes, as soon as anything is typed.
+watch(query, typed => light(typed === '' ? -1 : nextMenuIndex(shown.value, -1, 1)), {
+	flush: 'post',
+})
+
+function onKey(e: KeyboardEvent) {
+	// Only while it is there to be seen, and not for a shortcut or a letter still being composed.
+	if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
+	if (($menuRoot.value?.getClientRects().length ?? 0) === 0) return
+	const taken = () => {
+		e.preventDefault()
+		e.stopPropagation()
+	}
+	if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+		taken()
+		light(nextMenuIndex(shown.value, hoverIndex.value, e.key === 'ArrowDown' ? 1 : -1))
+	} else if (e.key === 'Enter') {
+		const item = shown.value[hoverIndex.value]
+		if (!item || 'separator' in item || !item.perform) return
+		taken()
+		onClick(item)
+	} else if (e.key === 'Backspace') {
+		if (query.value === '') return
+		taken()
+		query.value = query.value.slice(0, -1)
+	} else if (e.key === 'Escape') {
+		// The first press takes back what was typed, and the next closes the menu as it would.
+		if (query.value === '') return
+		taken()
+		query.value = ''
+	} else if (e.key.length === 1) {
+		if (e.key === ' ' && query.value === '') return
+		taken()
+		query.value += e.key
+	}
+}
+
+onMounted(() => {
+	if (!nested) window.addEventListener('keydown', onKey, true)
+})
+onBeforeUnmount(() => {
+	if (!nested) window.removeEventListener('keydown', onKey, true)
+})
 
 const $menuRoot = useTemplateRef<HTMLElement>('$menuRoot')
 const $lists = useTemplateRef<HTMLLIElement[]>('$lists')
@@ -73,7 +163,7 @@ const $childReference = computed(() => {
 })
 
 const childItems = computed(() => {
-	const item = props.items[hoverIndex.value]
+	const item = shown.value[hoverIndex.value]
 	return item && 'children' in item ? (item.children ?? null) : null
 })
 
@@ -90,7 +180,7 @@ let prevPointer: Pt = {x: 0, y: 0}
 const candidateIndex = ref(-1)
 
 function submenuIsOpen() {
-	const cur = props.items[hoverIndex.value]
+	const cur = shown.value[hoverIndex.value]
 	return hoverIndex.value !== -1 && !!cur && 'children' in cur && !!cur.children
 }
 
@@ -160,7 +250,12 @@ function inTriangle(p: Pt, a: Pt, b: Pt, c: Pt): boolean {
 		@pointermove="onPointerMove"
 		@pointerleave="onPointerLeave"
 	>
-		<template v-for="(menu, index) in items" :key="index + '_item'">
+		<li v-if="query !== ''" class="filter">
+			<Icon class="icon" icon="mdi:magnify" />
+			<span class="typed">{{ query }}</span>
+		</li>
+		<li v-if="query !== '' && shown.length === 0" class="none">No match</li>
+		<template v-for="(menu, index) in shown" :key="index + '_item'">
 			<li v-if="'separator' in menu" ref="$lists" class="separator" />
 			<li
 				v-else
@@ -187,6 +282,21 @@ function inTriangle(p: Pt, a: Pt, b: Pt, c: Pt): boolean {
 						class="bind-icon"
 						:icon="menu.bindIcon"
 					/>
+					<span
+						v-if="'checked' in menu && menu.checked !== undefined"
+						class="check"
+						:class="{checked: menu.checked}"
+					>
+						<Icon icon="mdi:check-bold" />
+					</span>
+					<span
+						v-if="'drag' in menu && menu.drag"
+						class="drag-grip"
+						@pointerdown.stop.prevent="onDragPress(menu.drag.start, $event)"
+						@click.stop
+					>
+						<Icon :icon="menu.drag.icon" />
+					</span>
 					<Icon
 						v-if="'children' in menu"
 						class="group-chevron"
@@ -217,6 +327,38 @@ function inTriangle(p: Pt, a: Pt, b: Pt, c: Pt): boolean {
 	popup-style()
 	display grid
 	grid-template-columns min-content 1fr
+
+.filter
+	grid-column 1 / 3
+	display grid
+	grid-template-columns subgrid
+	align-items center
+	height calc(var(--tq-input-height) + 4px)
+	margin-bottom 3px
+	padding 2px 6px
+	border-bottom 1px solid var(--tq-color-border)
+	color var(--tq-color-text-mute)
+
+	.typed
+		color var(--tq-color-text)
+		white-space pre
+
+		// Where the next letter goes.
+		&::after
+			content ''
+			display inline-block
+			width 1px
+			height 1em
+			margin-left 1px
+			background var(--tq-color-accent)
+			vertical-align text-bottom
+
+.none
+	grid-column 1 / 3
+	padding 2px 6px
+	height calc(var(--tq-input-height) + 4px)
+	line-height var(--tq-input-height)
+	color var(--tq-color-text-mute)
 
 .separator
 	grid-column 1 / 3
@@ -271,4 +413,52 @@ function inTriangle(p: Pt, a: Pt, b: Pt, c: Pt): boolean {
 
 .group-chevron
 	margin-right -6px
+
+// A box to tick, as InputCheckbox is, small enough for a row of a menu.
+.check
+	display flex
+	align-items center
+	justify-content center
+	width 16px
+	height 16px
+	margin-right -2px
+	border-radius 4px
+	background var(--tq-color-input)
+	box-shadow inset 0 0 0 1px var(--tq-color-border)
+	font-size 12px
+
+	// Not so: the tick is still there to be seen, so that this reads as a box to tick.
+	:deep(svg), :deep(.TqIcon)
+		opacity .3
+		color var(--tq-color-text)
+
+	&.checked
+		background var(--tq-color-accent)
+		box-shadow none
+
+		:deep(svg), :deep(.TqIcon)
+			opacity 1
+			color var(--tq-color-on-accent)
+
+	// On the row the pointer is over, which is the accent itself.
+	.menu.active &.checked
+		background var(--tq-color-on-accent)
+
+		:deep(svg), :deep(.TqIcon)
+			color var(--tq-color-accent)
+
+// As large as the box of what is ticked, and in line with it down the menu.
+.drag-grip
+	display flex
+	align-items center
+	justify-content center
+	width 16px
+	height 16px
+	margin-right -2px
+	border-radius 4px
+	cursor grab
+
+	&:hover
+		background var(--tq-color-on-accent)
+		color var(--tq-color-accent)
 </style>

@@ -47,6 +47,21 @@ export type ColorPickerComponent =
 	| [type: 'values']
 	| [type: 'presets']
 
+/**
+ * A color offered to be picked as it is: the color alone, or one that is called something and
+ * does more than give its color when picked, as a name for a color is referred to rather than
+ * copied.
+ */
+export type ColorPreset =
+	| string
+	| {
+			readonly color: string
+			/** What it is called, said to whoever rests on it. */
+			readonly label?: string
+			/** What picking it does, in place of giving its color. */
+			readonly pick?: () => void
+	  }
+
 export const DefaultColorPickers: ColorPickerComponent[] = [
 	['pad', ['s', 'v']],
 	['slider', 'h'],
@@ -57,13 +72,19 @@ export const DefaultColorPickers: ColorPickerComponent[] = [
 export interface InputColorProps extends InputBoxProps {
 	alpha?: boolean
 	pickers?: ColorPickerComponent[]
-	presets?: string[]
+	presets?: ColorPreset[]
 	/**
 	 * The colors it stands for, where it is the color of several things that differ: it shows
 	 * them side by side in place of the one, and says that they are mixed in place of its code.
 	 * What is chosen is still one color, for all of them.
 	 */
 	mixed?: readonly string[]
+	/**
+	 * A drag changes each of `mixed` by as much, as it does each of several inputs selected
+	 * together, and says what they come to by `update:mixed`, in their order: it is then not said
+	 * by `update:modelValue`, which would have them all be one color.
+	 */
+	mixedRelative?: boolean
 	/** What its right-click menu has, on its code and on how opaque it is. */
 	menuItems?: MenuItems
 }

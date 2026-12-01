@@ -1,14 +1,23 @@
 import vue from '@vitejs/plugin-vue'
+import {existsSync} from 'fs'
 import {resolve} from 'path'
 import {defineConfig} from 'vite'
 import dts from 'vite-plugin-dts'
 import glsl from 'vite-plugin-glsl'
+
+const curve = resolve(__dirname, '../curve/src')
 
 // https://vitejs.dev/config/
 export default defineConfig(({mode}) => {
 	return {
 		plugins: [glsl(), vue(), dts({tsconfigPath: './tsconfig.build.json'})],
 		publicDir: mode === 'development' ? undefined : false,
+		resolve: {
+			// @qnu/curve is used from source where it is checked out beside this.
+			alias: existsSync(curve)
+				? [{find: /^@qnu\/curve(\/.*)?$/, replacement: `${curve}$1`}]
+				: [],
+		},
 		build: {
 			lib: {
 				name: 'Tweeq',

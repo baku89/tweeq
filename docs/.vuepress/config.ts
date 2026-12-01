@@ -75,6 +75,12 @@ export default defineUserConfig({
 						find: 'tweeq',
 						replacement: fileURLToPath(new URL('../../src', import.meta.url)),
 					},
+					{
+						find: '@qnu/curve',
+						replacement: fileURLToPath(
+							new URL('../../../curve/src', import.meta.url)
+						),
+					},
 				],
 			},
 			ssr: {

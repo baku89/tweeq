@@ -121,7 +121,8 @@ const {tweakingValue, subfocus} = useInputSwitch({
 	position absolute
 	top calc((var(--tq-input-height) - var(--tq-icon-size)) / 2)
 	left calc((var(--tq-input-height) - var(--tq-icon-size)) / 2)
-	color set-alpha(--tq-color-text-subtle, .3)
+	// Faint, but enough to tell an unticked box from a plain button.
+	color set-alpha(--tq-color-text-subtle, .55)
 	pointer-events none
 
 	input:checked + &

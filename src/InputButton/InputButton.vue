@@ -80,7 +80,7 @@ const tooltipContent = computed(
 	display flex
 	align-items center
 	justify-content center
-	hover-transition(background, color)
+	hover-transition(background, color, filter, transform)
 	gap var(--tq-gap-related)
 	--bg var(--tq-color-accent)
 	--bg-blink var(--tq-color-accent-hover)
@@ -98,8 +98,15 @@ const tooltipContent = computed(
 	&:focus-visible
 		fill-focus-style()
 
+	// Under the pointer it lights up, whatever its fill: the hover tone alone can be too
+	// near the resting one to feel. Pressed, it darkens and gives a little.
 	&:not(:disabled):hover
 		background var(--tq-color-accent-hover)
+		filter brightness(1.12)
+
+	&:not(:disabled):active
+		filter brightness(.9)
+		transform scale(.97)
 
 	// Disabled: dim and inert. animation:none stops blink; hover is gated above.
 	&:disabled
@@ -117,6 +124,17 @@ const tooltipContent = computed(
 
 	&:has(.chevron)
 		padding-right .6em
+
+	// Only an icon and a chevron: the icon is in the middle of a square as wide as
+	// the button is tall, as it is in a button of an icon alone, and the chevron
+	// comes straight after that square, with as much to its right as any chevron has.
+	&:has(.chevron):not(:has(.label))
+		--icon-inset calc((var(--tq-input-height) - var(--tq-icon-size)) / 2)
+		padding-left 0
+		gap 0
+
+		.icon
+			margin-inline var(--icon-inset)
 
 	// Narrow: shed the square min-width down to a hair of horizontal padding so an
 	// icon-only button nearly hugs its glyph (height is unchanged, so it still

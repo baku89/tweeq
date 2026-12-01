@@ -31,6 +31,14 @@ type ParameterDescString = Desc<
 >
 type ParameterDescCode = Desc<{type: 'string'; ui: 'code'}, InputCodeProps>
 type ParameterDescColor = Desc<{type: 'string'; ui: 'color'}, InputColorProps>
+/** One of a few, each said by a word: picked, and not typed. */
+type ParameterDescChoice = {
+	type: 'string'
+	ui: 'choice'
+	options: string[]
+	labels?: string[]
+	icons?: string[]
+}
 
 type ParameterDescBoolean = Desc<
 	{type: 'boolean'; ui?: undefined},
@@ -44,7 +52,7 @@ type ParameterDescCheckbox = Desc<
 type ParameterDescForType<T> = T extends number
 	? ParameterDescNumber | ParameterDescAngle | ParameterDescTime
 	: T extends string
-		? ParameterDescString | ParameterDescCode | ParameterDescColor
+		? ParameterDescString | ParameterDescCode | ParameterDescColor | ParameterDescChoice
 		: T extends boolean
 			? ParameterDescBoolean | ParameterDescCheckbox
 			: T extends vec2

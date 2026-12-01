@@ -73,6 +73,14 @@ describe('fill', () => {
 		})
 	})
 
+	it('asks for one that can be left empty all the same, where it is always asked for', () => {
+		const required = {name: 'x', type: 'shape'}
+		const offered = {...required, optional: true, asked: true}
+		expect(fill([offered], selecting()).missing).toEqual([offered])
+		// What is selected has no say in it, as with anything that is always asked for.
+		expect(fill([offered], selecting('shape/path')).missing).toEqual([offered])
+	})
+
 	it('fills one parameter, and leaves the next', () => {
 		const next = {name: 'y', type: ''}
 		const filled = fill([{name: 'x', type: ''}, next], selecting('a'))

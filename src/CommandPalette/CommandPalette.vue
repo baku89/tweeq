@@ -99,7 +99,7 @@ const candidates = computed((): Listed[] => {
 		search(searchWord.value, [...Object.values(actions.allActions), ...suggestions], {
 			keySelector: action => [
 				action.label,
-				...((action as {keywords?: string[]}).keywords ?? []),
+				...((action as {keywords?: readonly string[]}).keywords ?? []),
 			],
 			returnMatchData: true,
 		}).map(({item, score}) => ({

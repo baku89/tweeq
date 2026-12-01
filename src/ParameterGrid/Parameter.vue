@@ -7,7 +7,6 @@ import {
 	type ParameterProps,
 	ParameterTreeContextKey,
 	ParameterTreeDepthKey,
-	ROW_DOT,
 } from './types'
 
 defineProps<ParameterProps>()
@@ -40,7 +39,7 @@ defineSlots<{
 		>
 			<slot name="label">
 				<template v-if="inTree">
-					<span class="toggle placeholder"><Icon class="dot" :icon="ROW_DOT" /></span>
+					<span class="toggle placeholder" />
 					<Icon v-if="icon" class="icon" :icon="icon" />
 					<span v-else class="icon placeholder" />
 					<span v-if="label" class="name">{{ label }}</span>
@@ -102,13 +101,6 @@ defineSlots<{
 		width var(--indent)
 		height var(--tq-icon-size)
 		color var(--tq-color-text-subtle)
-
-	.dot
-		display block
-		width var(--tq-icon-size)
-		height 100%
-		margin-left calc((var(--indent) - var(--tq-icon-size)) / 2)
-		opacity 0.5
 
 	.icon
 		width var(--tq-icon-size)

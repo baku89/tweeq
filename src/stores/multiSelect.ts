@@ -128,6 +128,9 @@ export const useMultiSelectStore = defineStore('multiSelect', () => {
 	const CLICK_TRAVEL = 3
 
 	let press: {travel: number; narrowTo: symbol | null} | null = null
+	// A press that is not of the main button, as one that asks for a menu is: it is about all
+	// that is selected, so going to one of them by it leaves the rest selected.
+	let pressAside = false
 
 	function narrowTo(id: symbol) {
 		if (!inputs.has(id)) return
@@ -141,6 +144,7 @@ export const useMultiSelectStore = defineStore('multiSelect', () => {
 		'pointerdown',
 		e => {
 			if (e.button === 0) press = {travel: 0, narrowTo: null}
+			pressAside = e.button !== 0
 		},
 		pressOptions
 	)
@@ -156,6 +160,7 @@ export const useMultiSelectStore = defineStore('multiSelect', () => {
 		() => {
 			if (press?.narrowTo && press.travel <= CLICK_TRAVEL) narrowTo(press.narrowTo)
 			press = null
+			pressAside = false
 		},
 		pressOptions
 	)
@@ -163,6 +168,7 @@ export const useMultiSelectStore = defineStore('multiSelect', () => {
 		'pointercancel',
 		() => {
 			press = null
+			pressAside = false
 		},
 		pressOptions
 	)
@@ -180,10 +186,12 @@ export const useMultiSelectStore = defineStore('multiSelect', () => {
 		})
 
 		const clickedPopup = popupEl && nodeContains(popupEl, target)
+		// A menu is about what is selected: choosing from it is not leaving that.
+		const clickedMenu = target instanceof Element && target.closest('.TqMenu') !== null
 
 		const modifierPressed = ctrlOrCommand.value || shift.value
 
-		if (clickedOutside && !clickedPopup && !modifierPressed) {
+		if (clickedOutside && !clickedPopup && !clickedMenu && !modifierPressed) {
 			defocusAll()
 		}
 	})
@@ -394,7 +402,7 @@ export const useMultiSelectStore = defineStore('multiSelect', () => {
 
 					if (!modified && selectedIds.has(id) && selectedIds.size > 1) {
 						if (press) press.narrowTo = id
-						else narrowTo(id)
+						else if (!pressAside) narrowTo(id)
 						return
 					}
 

@@ -22,6 +22,7 @@
 		"vue": "^3.0.0"
 	},
 	"dependencies": {
+		"@qnu/curve": "^0.1.1",
 		"@iconify/vue": "^4.1.2",
 		"@material/material-color-utilities": "^0.3.0",
 		"@radix-ui/colors": "^3.0.0",

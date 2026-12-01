@@ -36,6 +36,8 @@ export interface ActionPick<Value = unknown> {
 	readonly placeholder: string
 	/** What it says with `value` in it. */
 	label(value: Value): string
+	/** What `value` looks like, as an icon before its name, if it has one. */
+	icon?(value: Value): string | undefined
 	/** What is at this place on screen, to pull a line from the hole to. */
 	at?(x: number, y: number): Value | null
 	/** What a drag beginning at this place on screen would be dragging. */
@@ -118,7 +120,9 @@ export function fill(
 			took = {type: param.type}
 		} else {
 			args.push(undefined)
-			if (param.optional !== true) missing.push(param)
+			// One that can be left empty is not missing, unless it is always asked for:
+			// then it is in the form with the rest, to be left as it starts or changed.
+			if (param.optional !== true || param.asked === true) missing.push(param)
 		}
 	}
 	return {args, took, missing}
@@ -212,6 +216,14 @@ export const tookSelection = <Action>(
 	types: ActionTypes | null
 ): Form<Action> =>
 	form.active === null ? form : picked(form, form.active, subject, types)
+
+/** With nothing in a hole, which is no more the one being filled than it was. */
+export const emptied = <Action>(form: Form<Action>, at: number): Form<Action> => ({
+	...form,
+	holes: form.holes.map((hole, i) =>
+		i === at ? {...hole, value: undefined, empty: true} : hole
+	),
+})
 
 /** With a hole as the active one, emptied if something is in it, for filling it again. */
 export const activated = <Action>(form: Form<Action>, at: number): Form<Action> => ({

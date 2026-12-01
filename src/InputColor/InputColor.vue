@@ -4,6 +4,8 @@ import chroma from 'chroma-js'
 import {computed, ref, useTemplateRef} from 'vue'
 
 import {InputGroup} from '../InputGroup'
+import {Menu, menuItemsOf} from '../Menu'
+import {Popover} from '../Popover'
 import {InputNumber} from '../InputNumber'
 import {InputString} from '../InputString'
 import {useThemeStore} from '../stores/theme'
@@ -14,7 +16,7 @@ import type {InputColorProps} from './types'
 
 const model = defineModel<string>({required: true})
 const props = defineProps<InputColorProps>()
-const emit = defineEmits<InputEmits>()
+const emit = defineEmits<InputEmits & {'update:mixed': [colors: string[]]}>()
 
 const theme = useThemeStore()
 
@@ -29,6 +31,18 @@ const showColorCode = computed(
 
 const padTweaking = ref(false)
 
+// The pad has what the code beside it has to offer, which is all there is where the code does not fit.
+const padMenuAt = ref<[number, number] | null>(null)
+const padMenu = computed(() => (padMenuAt.value === null ? [] : menuItemsOf(props.menuItems)))
+
+function onPadMenu(event: MouseEvent) {
+	// The code and the alpha have a menu of their own, with the same in it.
+	if (!(event.target as Element | null)?.closest('.TqInputColorPad')) return
+	if (menuItemsOf(props.menuItems).length === 0) return
+	event.preventDefault()
+	padMenuAt.value = [event.clientX, event.clientY]
+}
+
 const color = computed(() => {
 	if (chroma.valid(model.value)) {
 		return chroma(model.value)
@@ -41,7 +55,7 @@ const color = computed(() => {
 const absent = computed(() => !chroma.valid(model.value))
 
 /** It stands for several colors that differ, which no one code or alpha says. */
-const isMixed = computed(() => (props.mixed?.length ?? 0) > 1)
+const isMixed = computed(() => new Set(props.mixed ?? []).size > 1)
 
 const opaqueColor = computed(() =>
 	absent.value || isMixed.value ? '' : color.value.alpha(1).hex()
@@ -73,7 +87,7 @@ function onUpdateAlpha(value: number) {
 </script>
 
 <template>
-	<InputGroup ref="$root" class="TqInputColor">
+	<InputGroup ref="$root" class="TqInputColor" @contextmenu="onPadMenu">
 		<InputColorPad
 			v-bind="props"
 			v-model="model"
@@ -83,7 +97,18 @@ function onUpdateAlpha(value: number) {
 			@focus="emit('focus')"
 			@blur="emit('blur')"
 			@confirm="emit('confirm')"
+			@update:mixed="emit('update:mixed', $event)"
 		/>
+		<Popover
+			v-if="padMenuAt !== null"
+			:reference="$root?.$el"
+			:placement="padMenuAt"
+			:open="true"
+			teleport=".TqViewport"
+			@update:open="$event || (padMenuAt = null)"
+		>
+			<Menu :items="padMenu" @close="padMenuAt = null" />
+		</Popover>
 		<InputString
 			v-if="showColorCode"
 			class="color-code"

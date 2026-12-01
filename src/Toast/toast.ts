@@ -11,8 +11,13 @@ export interface ToastAction {
 export interface ToastOptions {
 	message: string
 	icon?: string
-	/** How it is to be taken: `warning` colors its icon, for something that went other than asked. */
-	tone?: 'info' | 'warning'
+	/**
+	 * How it is to be taken, which colors its icon: `warning` for something that went other than
+	 * asked, and `error` for something that went wrong.
+	 */
+	tone?: 'info' | 'warning' | 'error'
+	/** The message is Markdown, for what it says to have emphasis, code or a link in it. */
+	markdown?: boolean
 	actions?: ToastAction[]
 	/**
 	 * How long it stays, in milliseconds, unless the pointer is over it. 0 has it stay until it

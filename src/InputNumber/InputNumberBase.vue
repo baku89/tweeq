@@ -740,9 +740,16 @@ const barStyle = computed<StyleValue>(() => {
 	pointer-events none
 	position absolute
 	inset 0
-	display flex
-	align-items center
-	justify-content center
+	// In the middle while there is room, and from the start once there is not: a
+	// number too long for its field is cut off at its end, where its least digits
+	// are, and says so. What it is in already starts past an icon, so it needs no
+	// room of its own for one.
+	display block
+	line-height var(--tq-input-height)
+	text-align center
+	overflow hidden
+	white-space nowrap
+	text-overflow ellipsis
 
 	.prefix, .suffix
 		color var(--tq-color-text-mute)

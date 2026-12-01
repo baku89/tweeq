@@ -4,12 +4,17 @@ import {defineStore} from 'pinia'
 import {computed, toRefs, watch} from 'vue'
 
 import {
+	type Base16Scheme,
 	buildMonacoTheme,
 	buildHueColors,
 	buildSemanticColors,
 	type ColorMode,
 	generateThemeColorsRadix,
 	type MonacoThemeData,
+	PALETTE,
+	parseBase16,
+	type SkinSeeds,
+	skinOfBase16,
 	type Theme,
 } from '../theme'
 import {useAppConfigStore} from './appConfig'
@@ -53,27 +58,71 @@ export const useThemeStore = defineStore('theme', () => {
 		}
 	}
 
-	// Accent + gray scales, fit to the chosen background (the Radix engine).
-	const radix = computed(() =>
-		generateThemeColorsRadix({
-			appearance: colorMode.value,
-			background: backgroundColor.value,
-			accent: accentColor.value,
-			gray: grayColor.value,
-		})
-	)
+	// A skin has one of two sources. With no scheme, it grows from the accent, the
+	// gray and the background above, with the default hues. With a base16 scheme, it
+	// grows from that instead: its background, a gray and an accent out of it, and
+	// its own eight hues. The settings above stay as they were, for when it is taken
+	// away again.
+	const base16 = config.ref<Base16Scheme | null>('base16', null)
 
-	// Semantic colors from the curated palette, in harmony with the accent.
+	/** Take a base16 scheme as read from its file, or none. False if it is not one. */
+	function setBase16(scheme: unknown): boolean {
+		if (scheme === null || scheme === undefined) {
+			base16.value = null
+			return true
+		}
+		const parsed = parseBase16(scheme)
+		if (parsed === null) return false
+		base16.value = parsed
+		return true
+	}
+
+	const seeds = computed<SkinSeeds>(() => {
+		// What was kept from before may no longer be a scheme.
+		const scheme = base16.value === null ? null : parseBase16(base16.value)
+		return scheme !== null
+			? skinOfBase16(scheme)
+			: {
+					colorMode: colorMode.value,
+					background: backgroundColor.value,
+					gray: grayColor.value,
+					accent: accentColor.value,
+					palette: PALETTE,
+				}
+	})
+
+	/** Light or dark as it is shown, which a scheme decides while there is one. */
+	const shownColorMode = computed(() => seeds.value.colorMode)
+
+	// Accent + gray scales, fit to the chosen background (the Radix engine). A
+	// scheme's own tones are the gray scale as they are, so that its surfaces are
+	// the color it has them, and not a gray made up to go with it.
+	const radix = computed(() => {
+		const generated = generateThemeColorsRadix({
+			appearance: seeds.value.colorMode,
+			background: seeds.value.background,
+			accent: seeds.value.accent,
+			gray: seeds.value.gray,
+		})
+		const {grayScale, grayScaleAlpha} = seeds.value
+		return grayScale === undefined || grayScaleAlpha === undefined
+			? generated
+			: {...generated, background: seeds.value.background, grayScale, grayScaleAlpha}
+	})
+
+	// Semantic colors from the palette, in harmony with the accent.
 	const semanticColors = computed(() =>
 		buildSemanticColors({
-			background: backgroundColor.value,
-			accent: accentColor.value,
+			background: seeds.value.background,
+			accent: seeds.value.accent,
+			palette: seeds.value.palette,
+			exact: seeds.value.exactHues ?? false,
 		})
 	)
 
 	const theme = computed<Theme>(() => {
 		const radixColors = radix.value
-		const dark = colorMode.value === 'dark'
+		const dark = seeds.value.colorMode === 'dark'
 
 		return {
 			// Accent
@@ -115,7 +164,12 @@ export const useThemeStore = defineStore('theme', () => {
 
 			// Semantic Colors (curated palette → see theme/palette.ts)
 			...semanticColors.value,
-			...buildHueColors({appearance: colorMode.value, background: backgroundColor.value}),
+			...buildHueColors({
+				appearance: seeds.value.colorMode,
+				background: seeds.value.background,
+				palette: seeds.value.palette,
+				exact: seeds.value.exactHues ?? false,
+			}),
 
 			fontCode: "'Geist Mono', monospace",
 			fontHeading: 'Geist, sans-serif',
@@ -168,13 +222,16 @@ export const useThemeStore = defineStore('theme', () => {
 	// app's own background/text/accent. Consumed by InputCode/MonacoEditor.
 	const monacoTheme = computed<MonacoThemeData>(() =>
 		buildMonacoTheme({
-			appearance: colorMode.value,
+			appearance: seeds.value.colorMode,
 			background: radix.value.background,
-			accent: accentColor.value,
-			foreground: radix.value.grayScale[11],
-			comment: radix.value.grayScale[9],
+			accent: seeds.value.accent,
+			// A scheme's own text and comments, where it has them.
+			foreground: seeds.value.foreground ?? radix.value.grayScale[11],
+			comment: seeds.value.comment ?? radix.value.grayScale[9],
 			cursor: radix.value.accentScale[8],
 			selection: radix.value.accentScale[4],
+			palette: seeds.value.palette,
+			exact: seeds.value.exactHues ?? false,
 		})
 	)
 
@@ -200,7 +257,7 @@ export const useThemeStore = defineStore('theme', () => {
 
 			// Expose the mode for the rare CSS rule that must differ between light
 			// and dark beyond what the (already mode-adaptive) tokens give.
-			document.body.dataset.colorMode = colorMode.value
+			document.body.dataset.colorMode = seeds.value.colorMode
 
 			metaThemeColor.setAttribute('content', theme.value.colorBackground)
 		},
@@ -212,6 +269,9 @@ export const useThemeStore = defineStore('theme', () => {
 		colorMode,
 		backgroundColor,
 		grayColor,
+		base16,
+		setBase16,
+		shownColorMode,
 		setDefault,
 		monacoTheme,
 		...toRefs(toReactive(theme)),

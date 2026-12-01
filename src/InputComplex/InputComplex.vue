@@ -8,6 +8,7 @@ import {InputCode} from '../InputCode'
 import {InputColor} from '../InputColor'
 import {InputNumber} from '../InputNumber'
 import {InputPosition} from '../InputPosition'
+import {InputRadio} from '../InputRadio'
 import {InputString} from '../InputString'
 import {InputSwitch} from '../InputSwitch'
 import {InputTime} from '../InputTime'
@@ -34,6 +35,7 @@ function getComponentName(param: Scheme<T>[keyof T]) {
 	} else if (param.type === 'string') {
 		if (param.ui === 'code') return InputCode
 		if (param.ui === 'color') return InputColor
+		if (param.ui === 'choice') return InputRadio
 		return InputString
 	} else if (param.type === 'boolean') {
 		if (param.ui === 'checkbox') return InputCheckbox

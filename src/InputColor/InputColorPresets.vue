@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import {computedInject} from '@vueuse/core'
 
+import {vTooltip} from '../Tooltip'
+import type {ColorPreset} from './types'
 import {InputColorPresetsKey} from './useInputColor'
 
 interface Props {
-	presets?: string[]
+	presets?: ColorPreset[]
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -15,18 +17,28 @@ const emit = defineEmits<{
 	'update:modelValue': [string]
 }>()
 
+// Its own come first, as they are of where it is, before those of the whole app.
 const presetsMerged = computedInject(InputColorPresetsKey, injectedPresets => {
-	return [...(injectedPresets ?? []), ...props.presets]
+	return [...props.presets, ...(injectedPresets ?? [])].map(preset =>
+		typeof preset === 'string' ? {color: preset} : preset
+	)
 })
+
+function pick(preset: Exclude<ColorPreset, string>) {
+	if (preset.pick) preset.pick()
+	else emit('update:modelValue', preset.color)
+}
 </script>
 
 <template>
 	<div class="TqInputColorPresets">
 		<button
-			v-for="preset in presetsMerged"
-			:key="preset"
-			:style="{background: preset}"
-			@click="emit('update:modelValue', preset)"
+			v-for="(preset, i) in presetsMerged"
+			:key="i"
+			v-tooltip="preset.label"
+			:class="{named: preset.label !== undefined}"
+			:style="{background: preset.color}"
+			@click="pick(preset)"
 		/>
 	</div>
 </template>
@@ -36,6 +48,7 @@ const presetsMerged = computedInject(InputColorPresetsKey, injectedPresets => {
 
 .TqInputColorPresets
 	display flex
+	flex-wrap wrap
 	align-items start
 	gap var(--tq-gap-related)
 
@@ -45,5 +58,9 @@ button
 	min-width 0
 	aspect-ratio 1
 	border-radius var(--tq-radius-input)
+
+	// One that is called something is round, as what refers to it is marked.
+	&.named
+		border-radius 50%
 </style>
 ./useInputColor

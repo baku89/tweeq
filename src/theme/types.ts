@@ -87,16 +87,40 @@ export interface Theme {
 	colorRec: string
 	colorAffirmative: string
 
-	// Hues, as text on the background: told apart, and neither right nor wrong.
+	// Hues, told apart and neither right nor wrong: each as text on the background, as a tinted
+	// background (Subtle), as a border or a quiet fill (Muted), and as the fill itself (Solid).
 	colorHueRed: string
+	colorHueRedSubtle: string
+	colorHueRedMuted: string
+	colorHueRedSolid: string
 	colorHueOrange: string
+	colorHueOrangeSubtle: string
+	colorHueOrangeMuted: string
+	colorHueOrangeSolid: string
 	colorHueYellow: string
+	colorHueYellowSubtle: string
+	colorHueYellowMuted: string
+	colorHueYellowSolid: string
 	colorHueGreen: string
-	colorHueTeal: string
+	colorHueGreenSubtle: string
+	colorHueGreenMuted: string
+	colorHueGreenSolid: string
 	colorHueCyan: string
+	colorHueCyanSubtle: string
+	colorHueCyanMuted: string
+	colorHueCyanSolid: string
 	colorHueBlue: string
+	colorHueBlueSubtle: string
+	colorHueBlueMuted: string
+	colorHueBlueSolid: string
 	colorHuePurple: string
-	colorHueMagenta: string
+	colorHuePurpleSubtle: string
+	colorHuePurpleMuted: string
+	colorHuePurpleSolid: string
+	colorHueBrown: string
+	colorHueBrownSubtle: string
+	colorHueBrownMuted: string
+	colorHueBrownSolid: string
 
 	// Font
 	fontCode: string

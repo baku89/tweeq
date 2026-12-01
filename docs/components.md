@@ -110,6 +110,42 @@
 	 - `S` / `V`: adjust the saturation / brightness (value)
 	 - `Alt` or `A`: adjust the alpha
 	 - `R` / `G` / `B`: adjust the red / green / blue channel
+### InputCurve
+
+<DemoComponent
+	name="InputCurve"
+	:initialValue="{
+		keys: [
+			{t: 0, v: 0, out: {speed: 0, influence: 0.5}},
+			{t: 1, v: 1, in: {speed: 0, influence: 0.5}, out: 'smooth'},
+			{t: 2, v: 0.4, in: 'smooth', out: 'smooth'},
+			{t: 3, v: 0.8, in: 'smooth'},
+		],
+	}"
+	:scheme="{
+		plain: {type: 'boolean'},
+		disabled: {type: 'boolean'},
+	}"
+	:options="{plain: false, disabled: false}"
+	v-slot="{modelValue, options, listeners}"
+>
+	<InputCurve
+		:modelValue="modelValue"
+		@update:modelValue="listeners.update"
+		@confirm="listeners.confirm"
+		v-bind="options"
+	/>
+</DemoComponent>
+
+ - `Click` a key: select it. `Shift + Click`: along with what is selected
+ - `Drag` a key: move what is selected. `Shift`: along one axis
+ - `Drag` from where there is nothing: select the keys in the rectangle
+ - `Drag` a handle of a selected key: its speed and influence. `Option`: that side alone
+ - `Option + Drag` a key: make a jump of it. Bringing its two values together makes one key again
+ - `Double Click`: add a key
+ - `Delete`: remove what is selected
+ - The fields are for the key selected last, and the others selected follow
+
 ### InputDropdown
 
 <DemoComponent

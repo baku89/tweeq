@@ -59,6 +59,8 @@ export interface TooltipContent {
 	html: boolean
 	title: string
 	description: string
+	/** An icon before the title, for what the title names, as a type has one. */
+	icon: string
 	/** The keys that do the same, shown as a menu shows them. */
 	shortcut: IconSequence | null
 	actions: TooltipActions | null
@@ -74,6 +76,7 @@ export const tooltipState = reactive<TooltipState>({
 	html: false,
 	title: '',
 	description: '',
+	icon: '',
 	shortcut: null,
 	actions: null,
 	placement: 'top',
@@ -99,11 +102,31 @@ function close() {
 	closedAt = Date.now()
 }
 
+// A press is the start of something else, a click or a drag: a tooltip neither comes up during
+// one nor stays through it, unless it is one with parts to press.
+let pressed = false
+if (typeof window !== 'undefined') {
+	window.addEventListener(
+		'pointerdown',
+		() => {
+			pressed = true
+			clearTimeout(showTimer)
+			if (tooltipState.open && !tooltipState.actions) close()
+		},
+		{capture: true}
+	)
+	for (const type of ['pointerup', 'pointercancel'] as const) {
+		window.addEventListener(type, () => (pressed = false), {capture: true})
+	}
+}
+
 export function showTooltip(reference: HTMLElement, content: TooltipContent) {
 	clearTimeout(hideTimer)
 	clearTimeout(showTimer)
+	if (pressed) return
 
 	const apply = () => {
+		if (pressed) return
 		tooltipReference.value = reference
 		Object.assign(tooltipState, content)
 		tooltipState.open = true

@@ -99,6 +99,19 @@ const d = computed(() => {
 	return p.join(' ')
 })
 
+// An arrow needs a straight run of edge between two corners to stand on: a balloon
+// narrower than that (a one-word tooltip) would have it cut into the corner arcs.
+const contentStyle = computed(() => {
+	const least = `${props.radius * 2 + AW}px`
+	const side = props.arrowSide
+	return {
+		padding: props.padding,
+		boxSizing: 'border-box' as const,
+		minWidth: side === 'top' || side === 'bottom' ? least : undefined,
+		minHeight: side === 'left' || side === 'right' ? least : undefined,
+	}
+})
+
 const wrapperStyle = computed(() => {
 	const side = props.arrowSide
 	return {
@@ -148,7 +161,7 @@ const transformOrigin = computed(() => {
 		>
 			<path :d="d" />
 		</svg>
-		<div ref="$content" class="content" :style="{padding}">
+		<div ref="$content" class="content" :style="contentStyle">
 			<slot />
 		</div>
 	</div>

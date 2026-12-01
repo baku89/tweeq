@@ -121,6 +121,19 @@ use-input-position()
 		border-bottom-right-radius 0
 		border-bottom-left-radius 0
 
+	// Or as what it is in says, where that stacks what is in each of its rows into one column, as
+	// a tree does the rows under one that is `joined`.
+	[data-tq-block-position=middle] &
+		border-radius 0
+
+	[data-tq-block-position=start] &
+		border-bottom-right-radius 0
+		border-bottom-left-radius 0
+
+	[data-tq-block-position=end] &
+		border-top-left-radius 0
+		border-top-right-radius 0
+
 	&[block-position=end]
 		border-top-left-radius 0
 		border-top-right-radius 0

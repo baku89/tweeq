@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {useEventListener} from '@vueuse/core'
-import {ref, useTemplateRef, watchEffect} from 'vue'
+import {useEventListener, useResizeObserver} from '@vueuse/core'
+import {nextTick, ref, useTemplateRef, watch, watchEffect} from 'vue'
 
 defineSlots<{
 	default: void
@@ -19,6 +19,46 @@ const $root = useTemplateRef('$root')
 
 watchEffect(() => {
 	$root.value?.togglePopover(props.open)
+})
+
+// It opens in the middle, and from then on its top stays where it was: what is in
+// it getting taller or shorter, as a form does when a choice shows other fields,
+// grows it downward, and nothing in it moves under the pointer. Its top only goes
+// up as far as it has to for its bottom to keep the gutter from the viewport's.
+const top = ref<number | null>(null)
+
+/** How far the modal keeps from the edges of the viewport, in pixels. */
+function gutter(el: HTMLElement): number {
+	return parseFloat(getComputedStyle(el).getPropertyValue('--tq-pane-margin')) || 0
+}
+
+function settle() {
+	const el = $root.value
+	if (!el || !props.open) return
+	const height = el.offsetHeight
+	const margin = gutter(el)
+	// Where it would be in the middle, the first time, and where it has been since.
+	const pinned = top.value ?? (window.innerHeight - height) / 2
+	const fits = Math.max(margin, window.innerHeight - margin - height)
+	top.value = Math.max(margin, Math.min(pinned, fits))
+}
+
+watch(
+	() => props.open,
+	async open => {
+		top.value = null
+		if (!open) return
+		await nextTick()
+		settle()
+	}
+)
+
+useResizeObserver($root, settle)
+
+// A window of another size is another middle to open in.
+useEventListener('resize', () => {
+	top.value = null
+	settle()
 })
 
 // The modal is `popover="manual"`, so it never light-dismisses: closing is up to
@@ -42,6 +82,7 @@ useEventListener('pointerdown', e => {
 		ref="$root"
 		class="TqPaneModal"
 		:class="{emphasize}"
+		:style="top === null ? undefined : {marginTop: `${top}px`, marginBottom: 'auto'}"
 		popover="manual"
 		@animationend="emphasize = false"
 	>

@@ -8,7 +8,7 @@ import {
 } from '@vueuse/core'
 import chroma from 'chroma-js'
 import Color from 'colorjs.io'
-import {scalar, vec2} from 'linearly'
+import {vec2} from 'linearly'
 import {computed, ref, shallowRef, toRef, useTemplateRef, watch} from 'vue'
 
 import {GlslCanvas} from '../GlslCanvas'
@@ -31,11 +31,10 @@ import {
 	type InputColorProps,
 } from './types'
 import {
+	carriedAlong,
 	css2hsva,
-	getHSVAChannel,
 	hsv2rgb,
 	hsva2hex,
-	setHSVAChannel,
 	tweakHSVAChannel,
 } from './utils'
 import WheelFragmentString from './wheel.frag'
@@ -47,6 +46,7 @@ const props = withDefaults(defineProps<InputColorProps>(), {
 const emit = defineEmits<
 	InputEmits & {
 		'update:tweaking': [boolean]
+		'update:mixed': [colors: string[]]
 	}
 >()
 
@@ -101,6 +101,41 @@ const OVERLAY_REACH = tweakWidth * 0.35
 
 let localOnTweak: HSVA | null = null
 
+// The colors it stands for, as they were when a drag began, if each is to be changed by as
+// much: what is done to the others selected along with it is done to each of them too.
+let mixedOnTweak: HSVA[] | null = null
+/** What each of them has come to, while they are dragged, for where each is to be shown. */
+const mixedNow = shallowRef<HSVA[] | null>(null)
+
+function beginOthers() {
+	multi.begin()
+	const mixed = props.mixedRelative ? (props.mixed ?? []) : []
+	mixedOnTweak = new Set(mixed).size > 1 ? mixed.map(decompose) : null
+	mixedNow.value = mixedOnTweak
+}
+
+function applyOthers(change: (hsva: HSVA) => HSVA) {
+	multi.apply(change)
+	if (mixedOnTweak) {
+		const changed = mixedOnTweak.map(change)
+		mixedNow.value = changed
+		emit('update:mixed', changed.map(compose))
+	}
+}
+
+/**
+ * The others go as far as this one has, from where it was when the drag began to where it is now:
+ * not by each step it took on the way, so that one taken to grey and back has them as they were.
+ */
+function carryOthers() {
+	if (localOnTweak) applyOthers(carriedAlong(localOnTweak, local.value))
+}
+
+/** What it is itself goes by `local`, unless it stands for several that each go their own way. */
+function sayOwn() {
+	if (!mixedOnTweak) model.value = compose(local.value)
+}
+
 // Whether the picker was open when this press began. The native popover is
 // `auto`, so Chrome light-dismisses it on the pointerdown of a click on the
 // button (the button is outside the popover); by onClick `open` is already
@@ -128,7 +163,7 @@ const {origin, dragging: tweaking} = useDrag($button, {
 	},
 	onDragStart() {
 		local.value = localOnTweak = decompose(model.value)
-		multi.begin()
+		beginOthers()
 		emit('update:tweaking', true)
 	},
 	onDrag({delta}) {
@@ -139,50 +174,18 @@ const {origin, dragging: tweaking} = useDrag($button, {
 		if (mode === 'pad') {
 			local.value = tweakHSVAChannel(local.value, 's', dx)
 			local.value = tweakHSVAChannel(local.value, 'v', dy)
-
-			const {s: is, v: iv} = localOnTweak!
-			const {s: cs, v: cv} = local.value
-
-			multi.apply(hsva => {
-				if (cs !== is) {
-					hsva = setHSVAChannel(hsva, 's', s =>
-						cs < is
-							? scalar.lerp(0, s, cs / is)
-							: scalar.lerp(1, s, (1 - cs) / (1 - is))
-					)
-				}
-				if (cv !== iv) {
-					hsva = setHSVAChannel(hsva, 'v', v =>
-						cv < iv
-							? scalar.lerp(0, v, cv / iv)
-							: scalar.lerp(1, v, (1 - cv) / (1 - iv))
-					)
-				}
-				return hsva
-			})
 		} else {
 			local.value = tweakHSVAChannel(local.value, mode, mode === 'v' ? dy : dx)
-
-			const current = getHSVAChannel(local.value, mode)
-			const initial = getHSVAChannel(localOnTweak!, mode)
-
-			if (mode === 'h' || initial === 0) {
-				const delta = current - initial
-				multi.apply(hsva => tweakHSVAChannel(hsva, 'h', delta))
-			} else {
-				const scale = current / initial
-				multi.apply(hsva => {
-					const v = getHSVAChannel(hsva, mode)
-					return setHSVAChannel(hsva, mode, v * scale)
-				})
-			}
 		}
 
-		model.value = compose(local.value)
+		carryOthers()
+		sayOwn()
 	},
 	onDragEnd() {
 		emit('confirm')
 		multi.commit()
+		mixedOnTweak = null
+		mixedNow.value = null
 		emit('update:tweaking', false)
 	},
 })
@@ -201,11 +204,8 @@ useEventListener(
 			e.preventDefault()
 			e.stopPropagation()
 			local.value = tweakHSVAChannel(local.value, 'h', (e.deltaY / 360) * 0.5)
-			model.value = compose(local.value)
-
-			const delta =
-				getHSVAChannel(local.value, 'h') - getHSVAChannel(localOnTweak!, 'h')
-			multi.apply(hsva => tweakHSVAChannel(hsva, 'h', delta))
+			sayOwn()
+			carryOthers()
 		}
 		wheelTweaking.value = true
 		clearTimeout(wheelTweakingTimeout)
@@ -216,12 +216,8 @@ useEventListener(
 	{passive: false}
 )
 
-watch(tweakMode, () => {
-	if (!tweaking.value) return
-
-	localOnTweak = local.value
-	multi.begin()
-})
+// Which channel is being dragged can change on the way: what the others go by is still where
+// this one was when the drag began, so nothing done before the change is lost to them.
 
 // Update local value when model value changes externally
 watch(
@@ -280,7 +276,8 @@ const defaultButtonStyle = computed(() => {
 		: 0
 
 	// Several colors are stripes of each, slanted, as wide as one another, with no color being white.
-	const mixed = props.mixed ?? []
+	// Each of them once, however many have it.
+	const mixed = [...new Set(props.mixed ?? [])]
 	if (mixed.length > 1) {
 		const stops = mixed.map((each, i) => {
 			const color = chroma.valid(each) ? each : 'white'
@@ -376,6 +373,40 @@ const sliderStyle = computed(() => {
 	}
 })
 
+/**
+ * Each of the colors it stands for, as a dot where that color is on what is shown: on the pad by
+ * how saturated and how light it is, around the wheel by its hue, and along a slider by the one
+ * channel. They are where they are against the one being dragged, which is where the pointer is.
+ */
+const dots = computed((): {color: string; left: string; top: string}[] => {
+	const colors =
+		mixedNow.value ??
+		[...new Set(props.mixed ?? [])].filter(each => chroma.valid(each)).map(decompose)
+	if (colors.length < 2) return []
+	const [ox, oy] = origin.value
+	const own = local.value
+	const mode = tweakMode.value
+	const place = (hsva: HSVA): [number, number] => {
+		if (mode === 'pad') {
+			return [ox + (hsva.s - own.s) * tweakWidth, oy - (hsva.v - own.v) * tweakWidth]
+		}
+		if (mode === 'h') {
+			// Around the middle of the ring, whose top is where the pointer is, by how far round from this one.
+			const radius = tweakWidth / 2 - 2
+			const turn = (hsva.h - own.h) * Math.PI * 2
+			return [ox + Math.sin(turn) * radius, oy + tweakWidth / 2 - 4 - Math.cos(turn) * radius]
+		}
+		const channel = (of: HSVA): number =>
+			mode === 'r' || mode === 'g' || mode === 'b' ? hsv2rgb(of)[mode] : of[mode]
+		const along = (channel(hsva) - channel(own)) * tweakWidth
+		return mode === 'v' ? [ox, oy - along] : [ox + along, oy]
+	}
+	return colors.map(hsva => {
+		const [left, top] = place(hsva)
+		return {color: compose({...hsva, a: 1}), left: `${left}px`, top: `${top}px`}
+	})
+})
+
 const sliderUniforms = computed(() => {
 	const {h, s, v, a} = local.value
 	return {
@@ -394,6 +425,8 @@ const multi = useMultiSelectStore().register({
 	type: 'color',
 	el: $button,
 	focusing,
+	// What it stands for, for a host to select it by, as the other inputs say.
+	data: toRef(() => props.multiSelectData),
 	getValue: () => local.value,
 	setValue(value: HSVA) {
 		local.value = value
@@ -450,7 +483,7 @@ defineOptions({
 		<slot>
 			<div
 				class="default-button"
-				:class="{open, tweaking, absent: absent && (mixed?.length ?? 0) < 2}"
+				:class="{open, tweaking, absent: absent && new Set(mixed ?? []).size < 2}"
 				:style="defaultButtonStyle"
 				:inline-position="inlinePosition"
 				:block-position="blockPosition"
@@ -514,6 +547,13 @@ defineOptions({
 				:fragmentString="SliderFragmentString"
 				:uniforms="sliderUniforms"
 				:style="sliderStyle"
+			/>
+			<!-- Each of the colors it stands for, where it is on what is shown. -->
+			<div
+				v-for="(dot, i) in dots"
+				:key="i"
+				class="mixed-dot"
+				:style="{left: dot.left, top: dot.top, background: dot.color}"
 			/>
 			<div class="tweak-preview" :style="tweakPreviewStyle" />
 			<Tooltip class="overlay-label" :style="tweakUIOffset">
@@ -614,6 +654,15 @@ $color-absent = #e5252a
 
 	&.v
 		transform translate(-50%, -50%) rotate(-90deg)
+
+.mixed-dot
+	position absolute
+	width 10px
+	height 10px
+	margin -5px 0 0 -5px
+	border-radius 50%
+	pointer-events none
+	box-shadow 0 0 0 1.5px white, 0 0 0 2.5px rgba(0, 0, 0, .35)
 
 .tweak-preview
 	position absolute

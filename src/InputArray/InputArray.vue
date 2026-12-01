@@ -17,10 +17,11 @@
  * the list. The handle and the button hang in gutters at the ends of the item, so
  * they take no column. A `TableHeader` in the `header` slot gets the same gutters.
  */
-import {computed, nextTick, ref, shallowRef, useTemplateRef, watch} from 'vue'
+import {computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch} from 'vue'
 
 import {Icon} from '../Icon'
 import {InputButton} from '../InputButton'
+import {claimDrag, isDragClaimedByOther, releaseDrag} from '../use/dragClaim'
 import {dropIndex, moveItem} from './utils'
 
 type Key = string | number
@@ -206,6 +207,7 @@ function onPointerDown(e: PointerEvent) {
 	const key = [...elements].find(([, el]) => el === itemEl)?.[0]
 	if (key === undefined) return
 
+	listen()
 	if (props.handleless) {
 		pending = {key, el: itemEl as HTMLElement, event: e}
 		return
@@ -213,7 +215,46 @@ function onPointerDown(e: PointerEvent) {
 	startDrag(key, itemEl as HTMLElement, e)
 }
 
+/**
+ * Where the pointer goes and where it is let go of is heard from the window, from the press
+ * until then: what holds this list may take the pointer for itself, as a tree that its rows can
+ * be pulled out of does, and then nothing of it would be heard of here.
+ */
+let listening = false
+function listen() {
+	if (listening) return
+	listening = true
+	window.addEventListener('pointermove', onPointerMove, true)
+	window.addEventListener('pointerup', onPointerUp, true)
+	window.addEventListener('pointercancel', onPointerCancel, true)
+}
+function unlisten() {
+	if (!listening) return
+	listening = false
+	window.removeEventListener('pointermove', onPointerMove, true)
+	window.removeEventListener('pointerup', onPointerUp, true)
+	window.removeEventListener('pointercancel', onPointerCancel, true)
+}
+onBeforeUnmount(() => {
+	unlisten()
+	releaseDrag(claim)
+})
+
+/** Whether the pointer is out past either side of the list: on its way to somewhere else, and not being put among these. */
+function isAside(e: PointerEvent): boolean {
+	const bounds = $root.value?.getBoundingClientRect()
+	return bounds !== undefined && (e.clientX < bounds.left || e.clientX > bounds.right)
+}
+
+/** What this list is known by, to have the drag rather than what holds it. */
+const claim = {}
+
 function startDrag(key: Key, el: HTMLElement, e: PointerEvent) {
+	// Something around it, as a tree is, took the press first.
+	if (!claimDrag(claim)) {
+		pending = null
+		return
+	}
 	e.preventDefault()
 	for (const animation of el.getAnimations()) {
 		if (animation.id === ANIMATION_ID) animation.cancel()
@@ -233,11 +274,25 @@ function startDrag(key: Key, el: HTMLElement, e: PointerEvent) {
 	draggingKey.value = key
 	settlingKey.value = null
 	dragOrder.value = props.modelValue.map(keyOf)
-	// On the list, which stays put: Vue moving the item in the DOM would drop it.
-	$root.value?.setPointerCapture(e.pointerId)
+	// On the list, which stays put: Vue moving the item in the DOM would drop it. A pointer that
+	// is no longer down, or that something else has, is still heard of from the window.
+	try {
+		$root.value?.setPointerCapture(e.pointerId)
+	} catch {
+		// Nothing to take hold of.
+	}
 }
 
 function onPointerMove(e: PointerEvent) {
+	// Moving with nothing held down is no drag: a press that was let go of somewhere this did not
+	// hear of is over, and so is a drag, which lands where it had got to.
+	if (e.buttons === 0) {
+		pending = null
+		if (drag) endDrag(!isAside(e))
+		unlisten()
+		return
+	}
+	if (pending && isDragClaimedByOther(claim)) pending = null
 	if (pending && e.pointerId === pending.event.pointerId) {
 		const {key, el, event} = pending
 		const distance = Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY)
@@ -280,6 +335,7 @@ function endDrag(commit: boolean) {
 	}
 
 	drag = null
+	releaseDrag(claim)
 	draggingKey.value = null
 	settlingKey.value = key
 	dragOrder.value = null
@@ -301,12 +357,15 @@ function endDrag(commit: boolean) {
 
 function onPointerUp(e: PointerEvent) {
 	pending = null
-	if (drag && e.pointerId === drag.pointerId) endDrag(true)
+	// Let go of out past the side of the list, it was taken somewhere else, and stays where it was here.
+	if (drag && e.pointerId === drag.pointerId) endDrag(!isAside(e))
+	if (!drag) unlisten()
 }
 
 function onPointerCancel(e: PointerEvent) {
 	pending = null
 	if (drag && e.pointerId === drag.pointerId) endDrag(false)
+	if (!drag) unlisten()
 }
 </script>
 
@@ -316,9 +375,6 @@ function onPointerCancel(e: PointerEvent) {
 		class="TqInputArray"
 		:class="{sortable: sortable && !handleless, removable: !!removable}"
 		@pointerdown="onPointerDown"
-		@pointermove="onPointerMove"
-		@pointerup="onPointerUp"
-		@pointercancel="onPointerCancel"
 	>
 		<div v-if="$slots.header" class="row">
 			<slot name="header" />

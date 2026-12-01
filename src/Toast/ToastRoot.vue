@@ -1,11 +1,35 @@
 <script lang="ts" setup>
-import {onBeforeUnmount, watch} from 'vue'
+import {nextTick, onBeforeUnmount, ref, watch} from 'vue'
 
 import {Icon} from '../Icon'
 import {InputButton} from '../InputButton'
+import {Markdown} from '../Markdown'
+import {useActionsStore} from '../stores/actions'
 import {type Toast, TOAST_DURATION, useToastStore} from './toast'
 
 const store = useToastStore()
+
+// A form that is asking for something is at the top too, where these are: while it is there and
+// they would be over it, they are under it instead, so that neither is in the way of the other.
+const actions = useActionsStore()
+const below = ref<string | undefined>(undefined)
+const GAP_UNDER_FORM = 8
+
+function clearOfForm() {
+	const element = document.querySelector<HTMLElement>('.TqActionForm')
+	const form = element?.getBoundingClientRect()
+	const own = document.querySelector('.TqToastRoot')?.getBoundingClientRect()
+	// Only where they share the width of the screen it is on, and it has not been moved down out of the way.
+	const across = form && own ? form.left < own.right && own.left < form.right : false
+	// Where it is laid out, and not where it is on the way to that as it comes in.
+	const bottom = element ? element.offsetTop + element.offsetHeight : 0
+	below.value = element && across && element.offsetTop < 200 ? `${Math.round(bottom + GAP_UNDER_FORM)}px` : undefined
+}
+watch(
+	[() => actions.form, () => store.toasts],
+	() => void nextTick(clearOfForm),
+	{immediate: true, flush: 'post'}
+)
 
 // Each goes by itself after a while, unless the pointer is over it, when it waits.
 const timers = new Map<number, ReturnType<typeof setTimeout>>()
@@ -43,7 +67,7 @@ function perform(toast: Toast, action: () => void) {
 </script>
 
 <template>
-	<TransitionGroup tag="div" name="toast" class="TqToastRoot">
+	<TransitionGroup tag="div" name="toast" class="TqToastRoot" :style="below === undefined ? undefined : {top: below}">
 		<div
 			v-for="toast in store.toasts"
 			:key="toast.id"
@@ -54,7 +78,8 @@ function perform(toast: Toast, action: () => void) {
 			@pointerleave="wait(toast)"
 		>
 			<Icon v-if="toast.icon" class="icon" :icon="toast.icon" />
-			<span class="message">{{ toast.message }}</span>
+			<Markdown v-if="toast.markdown" class="message markdown" :source="toast.message" breaks />
+			<span v-else class="message">{{ toast.message }}</span>
 			<InputButton
 				v-for="action in toast.actions ?? []"
 				:key="action.label"
@@ -84,6 +109,8 @@ reset-viewport('.TqToastRoot')
 .TqToastRoot
 	position fixed
 	top calc(env(titlebar-area-height, 38px) + 12px)
+	// To under a form that comes up, and back, without jumping.
+	transition top var(--tq-hover-transition-duration) ease
 	left 50%
 	transform translateX(-50%)
 	z-index 2000
@@ -98,7 +125,9 @@ reset-viewport('.TqToastRoot')
 	popup-style()
 	pointer-events auto
 	display flex
-	align-items center
+	// From the top: its icon, what it has to do and what dismisses it are in line with the first
+	// line of what it says, however many lines that goes on for.
+	align-items flex-start
 	gap var(--tq-gap-related, 4px)
 	max-width 100%
 	padding var(--tq-popup-padding)
@@ -106,13 +135,34 @@ reset-viewport('.TqToastRoot')
 
 .icon
 	flex none
+	// As tall as a button beside it, to be in the middle of the first line as that is.
+	height var(--tq-input-height)
 
 .warning .icon
 	color var(--tq-color-warning)
 
+.error .icon
+	color var(--tq-color-error)
+
+// What is written as Markdown is one or a few short lines: no room is left around them.
+.markdown
+	:deep(p)
+		margin 0
+
+	:deep(p + p)
+		margin-top .4em
+
+	:deep(code)
+		font-family var(--tq-font-code)
+
+	:deep(a)
+		color var(--tq-color-accent)
+
 .message
 	min-width 0
 	padding-right .5em
+	// Its first line in the middle of a button's height, as one line alone would be.
+	padding-block calc((var(--tq-input-height) - 1lh) / 2)
 
 .action, .close
 	flex none

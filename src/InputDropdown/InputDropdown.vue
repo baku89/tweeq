@@ -204,11 +204,21 @@ whenever(open, () => {
 	window.addEventListener('pointerup', onPointerupWhileOpen)
 	// Provisional placement (last measured height), then once rendered re-measure
 	// for an exact layout and scroll the selected option onto the input.
+	// Where the field is now: what is kept of it is only measured again as the window scrolls or
+	// is resized, not as what is around it moves it, as a panel scrolling or a row above growing does.
+	rootBound.update()
 	initDropdownTop()
 	nextTick(() => {
+		rootBound.update()
 		measureList()
 		initDropdownTop()
-		requestAnimationFrame(alignCurrentToTrigger)
+		requestAnimationFrame(() => {
+			// The press that opens it can itself move the field, as selecting its row does.
+			const top = rootBound.top.value
+			rootBound.update()
+			if (rootBound.top.value !== top) initDropdownTop()
+			alignCurrentToTrigger()
+		})
 	})
 })
 
@@ -613,6 +623,10 @@ $right-arrow-width = 1em
 .select
 	margin 1px
 	padding 0
+	// Its height is given as that of what is in it, so the border is outside of
+	// that: counted within, the list would be two pixels short of its options,
+	// and scroll by as much, leaving a sliver at one end.
+	box-sizing content-box
 	// max-height is set inline (selectMaxHeight) so it tracks the popover's top
 	// edge and the box never spills past the bottom of the viewport. The list
 	// scrolls inside and the arrows reveal the cropped parts.

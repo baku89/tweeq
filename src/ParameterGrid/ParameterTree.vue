@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import {useElementSize, useEventListener} from '@vueuse/core'
 import {clamp} from 'lodash-es'
-import {computed, nextTick, provide, ref, shallowRef, useTemplateRef} from 'vue'
+import {computed, nextTick, onBeforeUnmount, provide, ref, shallowRef, useTemplateRef} from 'vue'
 
 import {useAppConfigStore} from '../stores/appConfig'
+import {claimDrag, releaseDrag} from '../use/dragClaim'
 import ParameterGrid from './ParameterGrid.vue'
 import {
 	dropParentOf,
@@ -34,6 +35,8 @@ const props = withDefaults(defineProps<ParameterTreeProps>(), {
 const emit = defineEmits<{
 	/** An item was dropped: `source` should go `position` of `target`. */
 	move: [source: string, target: string, position: TreeDropPosition]
+	/** An item was let go of where it lands nowhere among the rows, at a place on screen. */
+	moveOut: [source: string, x: number, y: number]
 }>()
 
 // A label column that fits its content would move every value at each opening
@@ -112,12 +115,17 @@ let originTop = 0
 let baseLeft = 0
 /** Where the pointer began, and the level of what it took: it goes by how far it goes. */
 let pressX = 0
+/** Where the pointer last was, while a row is dragged. */
+let lastAt: readonly [number, number] | null = null
 let liftedDepth = 0
+/** Where the pointer is, on screen, while a row is only pulled out, for its name to go along. */
+const pulledAt = shallowRef<readonly [number, number] | null>(null)
+
 /** Where it would land, and how much room it takes up there. */
 const landing = shallowRef<{top: number; left: number; height: number} | null>(null)
 
 function onPointerDown(event: PointerEvent) {
-	if (event.button !== 0 || !props.canDrop) return
+	if (event.button !== 0 || !(props.canDrop || props.pullOnly)) return
 	const target = event.target as Element
 	if (target.closest('button, input, textarea')) return
 	const handle = target.closest<HTMLElement>('[data-tq-tree-handle]')
@@ -132,9 +140,13 @@ function onPointerDown(event: PointerEvent) {
 	pressX = event.clientX
 }
 
+/** What this tree is known by, to have the drag rather than a list inside one of its rows. */
+const claim = {}
+
 function startDrag(id: string, label: string, pointerId: number, y: number) {
 	const root = $root.value
-	if (!root) return
+	// A list among its rows has it already, which a row of it is being put in order in.
+	if (!root || !claimDrag(claim)) return
 	indent = root.querySelector('.toggle')?.getBoundingClientRect().width || indent
 	const origin = root.getBoundingClientRect()
 	originTop = origin.top
@@ -161,10 +173,25 @@ function startDrag(id: string, label: string, pointerId: number, y: number) {
 	const start = elements[from]?.querySelector('.row')?.getBoundingClientRect().left
 	// A row starts at the same place at any level, and is indented inside.
 	baseLeft = (start ?? origin.left) - origin.left
-	for (const element of liftedElements()) element.classList.add('lifted')
+	// What is only pulled out stays in its place, and its name goes with the pointer.
+	if (!props.pullOnly) {
+		for (const element of liftedElements()) element.classList.add('lifted')
+	}
 	dragging.value = {id, label}
-	root.setPointerCapture(pointerId)
+	// A pointer that is no longer down has nothing to be taken hold of by.
+	try {
+		root.setPointerCapture(pointerId)
+	} catch {
+		// It goes on by the window hearing of where it is let go.
+	}
+	// Wherever the pointer is let go of, the drag is over: what has the pointer may come to be
+	// something else, and then letting go is not heard of here.
+	window.addEventListener('pointerup', endAnywhere)
+	window.addEventListener('pointercancel', cancelAnywhere)
 }
+onBeforeUnmount(() => releaseDrag(claim))
+const endAnywhere = () => finishDrag(true)
+const cancelAnywhere = () => finishDrag(false)
 
 /** The row being dragged, and what it holds, which go together. */
 function liftedElements(): HTMLElement[] {
@@ -267,6 +294,13 @@ function settle(): number | undefined {
 }
 
 function onPointerMove(event: PointerEvent) {
+	// Moving with nothing held down is no drag: a press that was let go of somewhere this did not
+	// hear of is over, and so is a drag, which lands where it had got to.
+	if (event.buttons === 0) {
+		press = null
+		if (dragging.value) finishDrag(true)
+		return
+	}
 	if (press && event.pointerId === press.pointerId) {
 		const {x, y} = press
 		if (Math.hypot(event.clientX - x, event.clientY - y) < DRAG_THRESHOLD) return
@@ -275,6 +309,12 @@ function onPointerMove(event: PointerEvent) {
 	}
 	const source = dragging.value?.id
 	if (source === undefined) return
+	lastAt = [event.clientX, event.clientY]
+	// Nothing lands among these rows, so none of them makes room: it is on its way out.
+	if (props.pullOnly) {
+		pulledAt.value = [event.clientX, event.clientY]
+		return
+	}
 	// Among the rows that stay, as what is dragged cannot land next to itself. To the
 	// right is a level in, and to the left a level out, from wherever it was taken.
 	const staying = rows.filter((_, i) => i < lifted.from || i >= lifted.to)
@@ -284,23 +324,44 @@ function onPointerMove(event: PointerEvent) {
 	const taken = document
 		.elementFromPoint(event.clientX, event.clientY)
 		?.closest('[data-tq-takes-drag]')
-	drop.value = taken
-		? null
-		: (candidates.find(({target, position}) =>
-				props.canDrop!(source, target, position)
-			) ?? null)
-	layOut(event.clientY)
+	// Out past either side of the rows, it is on its way to somewhere else, and not being put
+	// among them: they stay as they are, with what is dragged back in its place, until it is let go.
+	const bounds = $root.value?.getBoundingClientRect()
+	const aside =
+		bounds !== undefined && (event.clientX < bounds.left || event.clientX > bounds.right)
+	drop.value =
+		taken || aside
+			? null
+			: (candidates.find(({target, position}) =>
+					props.canDrop!(source, target, position)
+				) ?? null)
+	layOut(aside ? lifted.y : event.clientY)
 }
 
 function finishDrag(commit: boolean) {
+	window.removeEventListener('pointerup', endAnywhere)
+	window.removeEventListener('pointercancel', cancelAnywhere)
+	releaseDrag(claim)
 	const source = dragging.value?.id
 	const landed = drop.value
 	press = null
 	if (source === undefined) return
-	const top = settle()
-	dragging.value = null
-	drop.value = null
-	if (!commit || landed === null) return
+	// Whatever comes of putting the rows back, the drag is over once the pointer is up.
+	let top: number | undefined
+	try {
+		top = settle()
+	} finally {
+		pulledAt.value = null
+		dragging.value = null
+		drop.value = null
+	}
+	const at = lastAt
+	lastAt = null
+	if (!commit) return
+	if (landed === null) {
+		if (at !== null) emit('moveOut', source, at[0], at[1])
+		return
+	}
 	emit('move', source, landed.target, landed.position)
 	// From where it was let go of, to where it has gone, if it is still that row.
 	void nextTick(() => {
@@ -336,6 +397,13 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 		</ParameterGrid>
 		<div class="resizer" :class="{resizing}" @pointerdown="onResizeStart" />
 		<div
+			v-if="dragging && pulledAt"
+			class="pulled"
+			:style="{left: `${pulledAt[0]}px`, top: `${pulledAt[1]}px`}"
+		>
+			{{ dragging.label }}
+		</div>
+		<div
 			v-if="landing"
 			class="landing"
 			:style="{
@@ -366,10 +434,10 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 	row-gap: var(--tq-gap-control);
 }
 /*
- * A level none of whose rows has an icon has no column for one, and one none of whose rows
- * opens has no column for a chevron: what keeps a row in step with those that have one is
- * only there while there are some. The top level is the grid's own, and each item's
- * children are a level of their own, which says for itself.
+ * A level none of whose rows has an icon has no column for one: what keeps a row in step with
+ * those that have one is only there while there are some. The top level is the grid's own, and
+ * each item's children are a level of their own, which says for itself. The column for a chevron
+ * is always there, whether or not a row opens, so that icons line up down any level.
  */
 .TqParameterGrid.grid,
 :deep(.children) {
@@ -393,10 +461,6 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 			)
 	) {
 	--tq-placeholder-icon: none;
-}
-.TqParameterGrid.grid:not(:has(> .TqParameterTreeItem .row > .toggle:not(.placeholder))),
-:deep(.children:not(:has(> .TqParameterTreeItem .row > .toggle:not(.placeholder)))) {
-	--tq-placeholder-toggle: none;
 }
 :deep(.icon.placeholder) {
 	display: var(--tq-placeholder-icon, block);
@@ -444,6 +508,18 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 	position: relative;
 	z-index: 5;
 	transition: translate 120ms cubic-bezier(0.2, 0, 0, 1);
+	pointer-events: none;
+}
+/* What is pulled out, by name, beside the pointer, with the rows left as they are. */
+.pulled {
+	position: fixed;
+	z-index: 1000;
+	translate: 12px 8px;
+	padding: 2px 8px;
+	border-radius: var(--tq-radius-input);
+	background: var(--tq-color-surface);
+	box-shadow: var(--tq-shadow-popup);
+	white-space: nowrap;
 	pointer-events: none;
 }
 /* Where it would land, at the level it would land. */

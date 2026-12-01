@@ -26,6 +26,7 @@ import {
 	tookSelection,
 } from '../CommandPalette/holes'
 import type {MenuCommand, MenuItem} from '../Menu'
+import {capturingBind, sameBind} from '../InputBind/bind'
 import {keyboardTarget} from '../use/keyboardTarget'
 
 interface ActionItemBase {
@@ -46,6 +47,8 @@ interface ActionItemBase {
 	params?: readonly ActionParam[]
 	/** What it is called and looks like given what it would be performed with, if that differs. */
 	describe?(...args: any[]): {label?: string; icon?: string} | null
+	/** What else it is known as, which it is found by when searched for, as well as by its label. */
+	keywords?: readonly string[]
 	/** The keys that do this, if something else handles them, for showing beside it. */
 	hint?: IconSequence
 	perform(...args: any[]): any
@@ -54,6 +57,8 @@ interface ActionItemBase {
 export interface ActionItem extends ActionItemBase {
 	label: string
 	bind?: Bndr.Emitter
+	/** The bind as it was given, to tell whether a host has taken it. */
+	bindDescriptor?: BindDescriptor
 }
 
 export type Action = ActionItem | ActionGroup
@@ -179,6 +184,7 @@ export const useActionsStore = defineStore('actions', () => {
 			Object.assign({}, action, {
 				label: labelOf(action),
 				icon: iconOf(action),
+				...(isTaken(action) ? {bind: undefined, hint: undefined} : {}),
 				perform: () => void request(action),
 			})
 		)
@@ -249,10 +255,16 @@ export const useActionsStore = defineStore('actions', () => {
 				? bindDescriptorToEmitter(option.bind)
 				: undefined
 
-			const action: ActionItem = markRaw({...option, label, bind})
+			const action: ActionItem = markRaw({...option, label, bind, bindDescriptor: option.bind})
 
 			bind?.on(() => {
-				run(action)
+				// What is pressed while a bind is being captured is for that, and no shortcut.
+				if (capturingBind.value) return
+				// What a host has taken, it does itself, in place of this.
+				if (isTaken(action)) return
+				// As from a menu: with something missing, it is asked for in the form, which is lightly
+				// dismissed, rather than the key doing nothing.
+				request(action)
 			})
 
 			allActions[option.id] = action
@@ -306,7 +318,8 @@ export const useActionsStore = defineStore('actions', () => {
 
 	/** What `action` is called, which says so if it will ask for something first. */
 	const labelOf = (action: ActionItem): string => {
-		if (asks(action)) return `${action.label}...`
+		// Only once, where the label already says so itself.
+		if (asks(action)) return /(\.\.\.|…)$/.test(action.label) ? action.label : `${action.label}...`
 		const {args, missing} = filled(action)
 		return (missing.length === 0 && action.describe?.(...args)?.label) || action.label
 	}
@@ -317,9 +330,33 @@ export const useActionsStore = defineStore('actions', () => {
 		return (missing.length === 0 ? action.describe?.(...args)?.icon : undefined) ?? action.icon
 	}
 
-	/** The keys that run the action of this id, as anything that mentions them shows them. */
-	const shortcutOf = (id: string) =>
-		allActions[id]?.bind?.icon ?? allActions[id]?.hint
+	/**
+	 * The actions, and the binds, that a host has taken: an action that is taken is no longer done
+	 * by its own bind, and nor is one whose bind is taken, as what the host has for it comes first.
+	 */
+	const taken = shallowRef<{ids: ReadonlySet<string>; binds: ReadonlySet<string>}>({ids: new Set(), binds: new Set()})
+	function takeBinds(ids: Iterable<string>, binds: Iterable<string>): void {
+		taken.value = {ids: new Set(ids), binds: new Set([...binds].map(sameBind))}
+	}
+	function isTaken(action: ActionItem): boolean {
+		const {ids, binds} = taken.value
+		if (ids.has(action.id)) return true
+		const own = action.bindDescriptor
+		const written = (Array.isArray(own) ? own : own === undefined ? [] : [own]).filter(
+			(each): each is string => typeof each === 'string'
+		)
+		return written.some(each => binds.has(sameBind(each)))
+	}
+
+	/**
+	 * The keys that run the action of this id, as anything that mentions them shows them: none while
+	 * a host has taken it, as they no longer do.
+	 */
+	const shortcutOf = (id: string) => {
+		const action = allActions[id]
+		if (action === undefined || isTaken(action)) return undefined
+		return action.bind?.icon ?? action.hint
+	}
 
 	/**
 	 * The actions that can take `subject`, as a menu, in the order of the app's menus and
@@ -340,7 +377,7 @@ export const useActionsStore = defineStore('actions', () => {
 				{
 					label: described?.label ?? action.label,
 					icon: described?.icon ?? action.icon ?? '',
-					bindIcon: action.bind?.icon ?? action.hint,
+					bindIcon: isTaken(action) ? undefined : (action.bind?.icon ?? action.hint),
 					perform() {
 						runBeforePerformHooks(action)
 						action.perform(...args)
@@ -373,6 +410,30 @@ export const useActionsStore = defineStore('actions', () => {
 		const asked = formOf(action, action.params, filled(action), types)
 		if (asked === null) return run(action)
 		form.value = asked
+	}
+
+	/**
+	 * What a host does with a form that has come to float, pulled away from where it hung,
+	 * to where its corner now is on screen: true if it took it, to keep as something of its
+	 * own, and the form is then gone.
+	 */
+	let onFormFloat: ((form: Form<ActionItem>, at: [number, number]) => boolean) | null = null
+
+	/** Have `handler` be asked to take a form when it comes to float. */
+	function takeFloatingForm(handler: (form: Form<ActionItem>, at: [number, number]) => boolean) {
+		onFormFloat = handler
+		onUnmounted(() => {
+			if (onFormFloat === handler) onFormFloat = null
+		})
+	}
+
+	/** The form has come to float at `at`. Whether a host took it. */
+	function floatForm(at: [number, number]): boolean {
+		const current = form.value
+		if (current === null || onFormFloat === null) return false
+		if (!onFormFloat(current, at)) return false
+		form.value = null
+		return true
 	}
 
 	/** Performs what the form is for, if it has all it needs. */
@@ -416,6 +477,10 @@ export const useActionsStore = defineStore('actions', () => {
 		request,
 		form,
 		submitForm,
+		floatForm,
+		takeFloatingForm,
+		takeBinds,
+		isTaken,
 		context,
 		provideContext,
 		filled,

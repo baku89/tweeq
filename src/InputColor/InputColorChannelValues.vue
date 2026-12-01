@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import {computed, ref} from 'vue'
+import {computed} from 'vue'
 
 import {InputDropdown} from '../InputDropdown'
 import {InputGroup} from '../InputGroup'
 import {InputNumber} from '../InputNumber'
 import {InputString} from '../InputString'
+import {useAppConfigStore} from '../stores/appConfig'
 import * as V from '../validator'
 import {type ColorChannel, type ColorSpace, type HSVA} from './types'
 import {hsv2rgb, setHSVAChannel} from './utils'
@@ -22,7 +23,11 @@ const emit = defineEmits<{
 	'update:hsva': [HSVA]
 }>()
 
-const colorSpace = ref<ColorSpace>('hsv')
+// What the channels were last shown as, by anyone: it is how one works, not a thing of one color.
+const colorSpace = useAppConfigStore().ref<ColorSpace>(
+	'inputColor.colorSpace',
+	'hsv'
+)
 
 const rgb = computed(() => hsv2rgb(props.hsva))
 
@@ -141,9 +146,16 @@ function onUpdateChannel(channel: ColorChannel, value: number) {
 // Double class to outweigh InputDropdown's own `.TqInputDropdown { flex-grow: 1 }`
 // (same element, equal specificity otherwise). Without flex-grow:0 the dropdown
 // keeps filling the group and width is ignored.
+// No wider than its three letters and its chevron, for the four numbers beside it to fit.
 .color-space.color-space
-	flex 0 0 5rem
+	flex 0 0 3.75rem
 
+// As much as is left, shared out among its numbers, none of which holds out for more.
 .channel
-	flex-grow 1
+	flex 1 1 0
+	min-width 0
+
+	> *
+		flex 1 1 0
+		min-width 0
 </style>

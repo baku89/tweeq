@@ -36,9 +36,6 @@ export interface ParameterProps {
 	hint?: TooltipValue
 }
 
-/** The mark of a row that does not open, where its chevron would be: a leaf of the tree. */
-export const ROW_DOT = 'fill:M12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z'
-
 /**
  * How deep a ParameterTreeItem is. Items nest through the `children` slot but
  * render flat, so that every value stays in the one column of the grid.
@@ -77,6 +74,12 @@ export interface ParameterTreeProps {
 		target: string,
 		position: TreeDropPosition
 	) => boolean
+	/**
+	 * Its items are only pulled out of it, to somewhere else, and never land among its rows:
+	 * the rows stay as they are, and what is pulled goes with the pointer by name, to be let
+	 * go of as `moveOut`. It needs no `canDrop`.
+	 */
+	pullOnly?: boolean
 }
 
 export interface ParameterTreeItemProps {
@@ -85,6 +88,28 @@ export interface ParameterTreeItemProps {
 	hint?: TooltipValue
 	/** Whether it has a chevron and shows its `children` slot while open. */
 	expandable?: boolean
+	/**
+	 * What a row that does not open has where its chevron would be: an icon, or a dot with `''`.
+	 * It is pressed as the chevron is (`markPress`), and a click on it is `markClick`.
+	 */
+	mark?: string
+	/** An icon in place of the chevron or the mark for now, as while something is pulled from it. */
+	markAs?: string
+	/** The color of the chevron or the mark, where it says something by it. Its own gray, without. */
+	markColor?: string
+	/**
+	 * What kind of thing the mark stands for, by its shape: one value is a dot, many a square, a
+	 * function a diamond in the colors of what it takes and gives, and what holds a value of another
+	 * kind that kind's dot in a ring. A dot, without.
+	 */
+	markShape?: 'value' | 'many' | 'function' | 'holds'
+	/** The colors of what a function mark takes, and what it gives, either side of it. */
+	markTakes?: string
+	markGives?: string
+	/** The chevron or the mark is lit, as what something is being chosen for. */
+	markActive?: boolean
+	/** What to say of the mark where the pointer rests on it. */
+	markHint?: TooltipValue
 	selected?: boolean
 	/** The label is what drags the item, in a `handleless` InputArray. */
 	sortHandle?: boolean
@@ -102,8 +127,24 @@ export interface ParameterTreeItemProps {
 	renameSpaceAs?: string
 	/** The label stands out from those of the others. */
 	emphasized?: boolean
-	/** The guide along its children curves in at both ends, like a `(`. */
-	closedGuide?: boolean
+	/**
+	 * How the guide along its children ends, which says what holds them. It goes down from under
+	 * the tip of the chevron, from the top of the first child to the middle of the last, and turns
+	 * in to it there: with a corner that is `square` (the default), as a `[` is, or `round`, as a
+	 * `(` is. A `brace` goes along all of them, as a `{` does. With `none` there is no guide, as
+	 * where the children say how they go together themselves, by `arrow`.
+	 */
+	guide?: 'square' | 'round' | 'brace' | 'none'
+	/**
+	 * What is under it is one thing, in parts, as the numbers of a point are: the inputs of its
+	 * rows go together into one column, with only its outer corners round, as an `InputGroup` is.
+	 */
+	joined?: boolean
+	/**
+	 * An arrow into it from the row before it, as what that one gives goes on into this one:
+	 * `dashed` for a row that is not there yet, as one that adds a step is.
+	 */
+	arrow?: 'solid' | 'dashed'
 	/** The menu on the label. Right-clicking also selects. */
 	menuItems?: MenuItems
 	/**

@@ -188,3 +188,26 @@ export function css2hsva(value: string): HSVA {
 		a,
 	}
 }
+
+/**
+ * What is done to a color that goes along with another, which has gone from `start` to `now`: its
+ * hue is turned as far, and each of how saturated, how light and how solid it is goes as far of
+ * the way to nothing, or to all, as the other's did.
+ *
+ * It is by where the other started and where it is now, and nothing in between: one that was
+ * taken all the way to grey and back is as it was, with the colors that went along as they were.
+ */
+export function carriedAlong(start: HSVA, now: HSVA): (color: HSVA) => HSVA {
+	const part = (was: number, is: number, of: number): number => {
+		if (is === was) return of
+		// Toward nothing, as much of the way as it went, or toward all of it.
+		return is < was ? of * (is / was) : 1 - (1 - of) * ((1 - is) / (1 - was))
+	}
+	return color => ({
+		// As it is, where the other has not turned: adding nothing can still leave a last digit off.
+		h: now.h === start.h ? color.h : unsignedMod(color.h + (now.h - start.h), 1),
+		s: clamp(part(start.s, now.s, color.s), 0, 1),
+		v: clamp(part(start.v, now.v, color.v), 0, 1),
+		a: clamp(part(start.a, now.a, color.a), 0, 1),
+	})
+}

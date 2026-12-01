@@ -3,6 +3,7 @@ import {useEventListener} from '@vueuse/core'
 import {computed, useTemplateRef} from 'vue'
 
 import {BindIcon} from '../BindIcon'
+import {Icon} from '../Icon'
 import {Popover} from '../Popover'
 import {
 	enterTooltip,
@@ -56,12 +57,13 @@ function onUpdateOpen(open: boolean) {
 		@update:open="onUpdateOpen"
 	>
 		<div ref="$content" @click="onClick">
-			<!-- Structured: bold title + muted description (replaces "Title — sub"). -->
+			<!-- Structured: title + muted description (replaces "Title — sub"). -->
 			<div
 				v-if="tooltipState.title || tooltipState.description"
 				class="TqTooltipContent structured"
 			>
 				<div v-if="tooltipState.title" class="title">
+					<Icon v-if="tooltipState.icon" class="icon" :icon="tooltipState.icon" />
 					{{ tooltipState.title }}
 				</div>
 				<div v-if="tooltipState.description" class="description">
@@ -97,6 +99,9 @@ function onUpdateOpen(open: boolean) {
 	display flex
 	align-items center
 	gap 1em
+	// As wide as what it says, up to a few words across: where it is put leaves it
+	// little room beside what it is of, and it is not to fold up to fit that.
+	width max-content
 	max-width 24em
 	white-space pre-line
 
@@ -124,14 +129,22 @@ function onUpdateOpen(open: boolean) {
 		&:active
 			background var(--tq-color-accent-soft)
 
-// Title + description: a bold caption with a muted explanatory line beneath.
+// Title + description: a caption with a muted explanatory line beneath.
 .structured
+	width max-content
 	max-width 24em
 	white-space pre-line
 
 	.title
-		font-weight bold
+		display flex
+		align-items center
+		gap .4em
+
+	.icon
+		flex none
 
 	.description
 		color var(--tq-color-text-mute)
+		// A line to each thing said, where more than one is.
+		white-space pre-line
 </style>
