@@ -79,6 +79,7 @@ export interface Theme {
 	colorOnError: string
 	colorErrorSoft: string
 	colorWarning: string
+	colorOnWarning: string
 	colorWarningSoft: string
 	colorSuccess: string
 	colorSuccessSoft: string

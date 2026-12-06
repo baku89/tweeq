@@ -119,6 +119,8 @@ export interface SemanticColors {
 	colorOnError: string
 	colorWarning: string
 	colorWarningSoft: string
+	/** Text and icons on a colorWarning fill (yellow is light, so dark text). */
+	colorOnWarning: string
 	colorSuccess: string
 	colorSuccessSoft: string
 	/**
@@ -220,6 +222,7 @@ export function buildSemanticColors({
 		colorOnError: '#ffffff',
 		colorWarning: warning,
 		colorWarningSoft: softTint(background, warning),
+		colorOnWarning: '#1a1a1a',
 		colorSuccess: success,
 		colorSuccessSoft: softTint(background, success),
 		colorRec: PALETTE.red, // canonical, never accent-nudged
