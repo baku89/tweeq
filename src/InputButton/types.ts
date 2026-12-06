@@ -1,5 +1,5 @@
 import type {TooltipValue} from '../Tooltip'
-import type {InputPosition} from '../types'
+import type {InputPosition, InputTheme} from '../types'
 
 export interface InputButtonProps {
 	invalid?: boolean
@@ -19,6 +19,12 @@ export interface InputButtonProps {
 	blink?: boolean
 	/** Achromatic neutral fill at rest that lights up to accent on hover. */
 	subtle?: boolean
+	/**
+	 * As quiet as an input of the same theme: `minimal` has no fill and only an edge under the
+	 * pointer, for which of a few kinds something is, chosen beside what that kind has, as which
+	 * space a color is said in is.
+	 */
+	theme?: InputTheme
 	/**
 	 * Nothing but its label or icon at rest, with a fill only while hovered: for what is
 	 * there to be pressed and is not what anything is about, such as closing or minimizing.

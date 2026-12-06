@@ -46,6 +46,7 @@ const tooltipContent = computed(
 		:class="{blink, subtle, ghost, narrow, flashing}"
 		:inline-position="inlinePosition"
 		:block-position="blockPosition"
+		:theme="theme"
 		:disabled="disabled"
 		v-tooltip="tooltipContent"
 		@mousedown.prevent
@@ -183,6 +184,18 @@ const tooltipContent = computed(
 
 		&:not(:disabled):hover
 			background var(--tq-color-accent-hover)
+
+	// Minimal: no fill and the text color, as a minimal input is, and an edge only under the pointer.
+	&[theme=minimal]
+		background transparent
+		color var(--tq-color-text)
+		--bg transparent
+		--focus-ring 0 0 0 1px var(--tq-color-accent)
+
+		&:not(:disabled):hover
+			background transparent
+			box-shadow 0 0 0 1px var(--tq-color-border)
+			filter none
 
 	// Ghost: nothing but its label at rest, and a fill only while hovered, for what is
 	// there to be pressed and is not what anything is about, such as closing something.
