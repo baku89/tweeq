@@ -110,9 +110,15 @@ reset-viewport('.TqToastRoot')
 .warning .icon
 	color var(--tq-color-warning)
 
+.error .icon
+	color var(--tq-color-error)
+
 .message
 	min-width 0
 	padding-right .5em
+	// A message of several lines keeps them.
+	white-space pre-line
+	overflow-wrap anywhere
 
 .action, .close
 	flex none
