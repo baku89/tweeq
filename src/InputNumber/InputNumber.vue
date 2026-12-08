@@ -171,6 +171,10 @@ const insideRange = computed(
 // so we skip the focus/blur bracketing the unfocused path uses.
 let dragStartedFocused = false
 
+// The model as it was when the drag began, to put back if the drag turns out
+// to have been a click (see `eager` in useDrag).
+let modelAtDragStart = 0
+
 const {dragging: tweaking} = useDrag($input, {
 	lockPointer: computed(() => !barVisible.value),
 	disabled: computed(() => props.disabled),
@@ -181,12 +185,33 @@ const {dragging: tweaking} = useDrag($input, {
 		if (!focused.value) return true
 		return !!(event.target as Element | null)?.closest('.scrub')
 	},
+	// Follow the pointer from the first pixel; a press released within the click
+	// zone is taken back in onDragCancel and becomes a click (text editing).
+	eager: true,
 	onClick() {
 		$input.value?.select()
+	},
+	onDragCancel() {
+		// Undo the provisional scrub: this field, and the multi-selected ones
+		// (back to the values captured at drag start). Nothing is confirmed.
+		model.value = modelAtDragStart
+		local.value = modelAtDragStart
+		multi.update(v => v)
+
+		// The text still shows the scrub's fixed-decimal formatting; once the drag
+		// state has cleared, print the restored value the normal way and select it
+		// for typing.
+		nextTick(() => {
+			display.value = print.value(model.value)
+			nextTick(() => $input.value?.select())
+		})
+
+		if (!dragStartedFocused) emit('blur')
 	},
 	onDragStart(state, event) {
 		const grabbed = !!(event.target as Element).closest('.scrub')
 		dragStartedFocused = focused.value
+		modelAtDragStart = model.value
 
 		if (barVisible.value && insideRange.value && !grabbed) {
 			// Absolute Mode — jump to the pressed position. Only reachable while
