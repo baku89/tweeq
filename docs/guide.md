@@ -240,6 +240,7 @@ Every `icon` prop takes an [Iconify](https://icon-sets.iconify.design/) name suc
 - **Do not repeat the label.** A tooltip that says the name already printed on the control is noise. Say what it does, in what unit, or what to expect; if there is nothing to add, leave the tooltip out.
 - One short line. Use `{title, description}` rather than a "Title - explanation" string.
 - No instructions for the obvious ("Turn the knob", "Click to select") as text on the page either. Empty space is better than filler.
+- **No paragraphs of explanation on a pane.** A muted note under a parameter, a section or a button, saying what it is, how it works or what happens when, is not allowed, however true. It reads as generated filler, and nobody reads it twice. What a control does is said by its label, icon and unit; anything more goes in `hint` or `tooltip`, one line. Text in a pane is only what changes: a status, an error, a value.
 
 ## Layout
 
@@ -305,7 +306,7 @@ Before calling a screen done:
 
 - [ ] Every number has a unit (or is truly unitless), a sensible `precision`, and `min`/`max` if it has a range
 - [ ] Every parameter has an icon; anything not self-explanatory has a `hint`
-- [ ] No tooltip repeats its label; no filler instructions on the page
+- [ ] No tooltip repeats its label; no filler instructions and no paragraphs of explanation on the page
 - [ ] No hand-made tabs, toggles, sliders or tooltips where a Tweeq component exists
 - [ ] No colour or gap literals; only `--tq-*` variables
 - [ ] Custom graphics are achromatic, with the accent only on the live value, and have fixed scales
