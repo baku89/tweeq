@@ -10,15 +10,18 @@ import {type InputStringProps} from './types'
 
 const model = defineModel<string>({required: true})
 
-const props = withDefaults(defineProps<InputStringProps>(), {
-	validator: V.identity,
-})
+const props = defineProps<InputStringProps>()
+
+// Not a `withDefaults` default: a function default without a runtime
+// `type: Function` is called as a factory in production builds, which handed
+// the validator's result (not the validator) to the component.
+const validator = computed(() => props.validator ?? V.identity)
 
 const emit = defineEmits<InputEmits>()
 
 const local = ref(model.value)
 const display = ref(model.value)
-const {validLocal, validateResult} = useValidator(local, props.validator)
+const {validLocal, validateResult} = useValidator(local, validator)
 
 const $input = useTemplateRef('$input')
 const focused = ref(false)

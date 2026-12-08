@@ -1,0 +1,81 @@
+<!doctype html>
+<!--
+	Tweeq without a build step: one HTML file, no bundler, no npm install.
+
+	To try it from a clone: `yarn build`, serve the repository root with any
+	static server and open /examples/no-build.html. On a page of your own,
+	point "tweeq" at a CDN instead:
+
+	  "tweeq": "https://cdn.jsdelivr.net/npm/tweeq@0.1/lib/browser/tweeq.js"
+-->
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Tweeq without a build step</title>
+		<script type="importmap">
+			{
+				"imports": {
+					"vue": "https://cdn.jsdelivr.net/npm/vue@3/dist/vue.esm-browser.prod.js",
+					"tweeq": "../lib/browser/tweeq.js"
+				}
+			}
+		</script>
+	</head>
+	<body>
+		<div id="app"></div>
+		<script type="module">
+			import {createApp, ref} from 'vue'
+			import * as Tq from 'tweeq'
+
+			const Root = {
+				components: Tq,
+				setup() {
+					Tq.initTweeq('com.example.no-build', {
+						colorMode: 'dark',
+						accentColor: '#f2b84b',
+					})
+
+					const angle = ref(45)
+					const opacity = ref(80)
+					const color = ref('#f2b84b')
+					const blend = ref('normal')
+					const visible = ref(true)
+
+					return {angle, opacity, color, blend, visible}
+				},
+				template: `
+					<App>
+						<template #title>
+							<TitleBar name="No build" icon="../docs/.vuepress/public/logo.svg" />
+						</template>
+						<div style="padding: var(--tq-pane-padding); max-width: 360px">
+							<ParameterGrid>
+								<Parameter label="Angle" icon="mdi:angle-acute">
+									<InputAngle v-model="angle" />
+								</Parameter>
+								<Parameter label="Opacity" icon="mdi:opacity" hint="How much of the layer below shows through">
+									<InputNumber v-model="opacity" :min="0" :max="100" :precision="0" suffix="%" />
+								</Parameter>
+								<Parameter label="Color" icon="mdi:palette">
+									<InputColor v-model="color" />
+								</Parameter>
+								<Parameter label="Blend" icon="mdi:layers">
+									<InputDropdown v-model="blend" :options="['normal', 'multiply', 'screen']" />
+								</Parameter>
+								<Parameter label="Visible" icon="mdi:eye">
+									<InputSwitch v-model="visible" />
+								</Parameter>
+							</ParameterGrid>
+						</div>
+					</App>
+				`,
+			}
+
+			const app = createApp(Root)
+			app.use(Tq.createPinia()) // the same Pinia Tweeq's stores use
+			app.directive('tooltip', Tq.vTooltip)
+			app.mount('#app')
+		</script>
+	</body>
+</html>
