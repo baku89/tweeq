@@ -28,34 +28,62 @@ A first attempt at a Tweeq screen tends to be `Parameter label` + `InputNumber v
 
 ## Setup
 
-Tweeq is not published to npm, and the repository does not contain a built `lib/`. The way that is known to work is to use it as source: clone it into the project and alias `tweeq` to its `src/`.
+```bash
+npm install tweeq vue pinia
+```
+
+Vue and Pinia are peer dependencies: the app and Tweeq must share one copy of each, so install them in the app and do not let a second copy in (a second Pinia makes `initTweeq` fail with an error about `_s`).
+
+Things to know:
+
+- **No CSS import and no build plugins.** The package is plain JavaScript that injects its own styles; the theme is set as `--tq-*` variables on `<body>` at run time.
+- **The code editor loads on demand.** Monaco (several megabytes) is a separate chunk that is downloaded when an `InputCode` is first shown.
+- **Network at run time.** The Geist and Geist Mono fonts are loaded from Google Fonts and icons are fetched from Iconify. Offline, the app shows fallback fonts and empty icons until they have been cached once.
+- **Persistence.** The app id given to `initTweeq` is the `localStorage` namespace. Theme settings, `PaneSplit` sizes and `PaneTabs` selections are stored under it by their `name`, so names must be unique within an app and stable across releases.
+
+### Without a build step
+
+A page with no bundler loads the self-contained bundle through an import map. Only Vue comes from outside, and `createPinia` is taken from Tweeq so that it is the copy inside the bundle:
+
+```html
+<script type="importmap">
+	{
+		"imports": {
+			"vue": "https://cdn.jsdelivr.net/npm/vue@3/dist/vue.esm-browser.prod.js",
+			"tweeq": "https://cdn.jsdelivr.net/npm/tweeq@0.1/lib/browser/tweeq.js"
+		}
+	}
+</script>
+<script type="module">
+	import {createApp} from 'vue'
+	import * as Tq from 'tweeq'
+
+	const app = createApp({
+		components: Tq,
+		setup() {
+			Tq.initTweeq('com.example.myapp', {colorMode: 'dark'})
+		},
+		template: `<App>...</App>`,
+	})
+	app.use(Tq.createPinia())
+	app.directive('tooltip', Tq.vTooltip)
+	app.mount('#app')
+</script>
+```
+
+A complete page is [examples/no-build.html](https://github.com/baku89/tweeq/blob/main/examples/no-build.html).
+
+### From source
+
+To work against an unreleased Tweeq, clone it into the project and alias `tweeq` to its `src/`:
 
 ```bash
 git clone --depth 1 https://github.com/baku89/tweeq dev_modules/tweeq
 cd dev_modules/tweeq && yarn install --production --ignore-scripts
 ```
 
-Add `dev_modules/` to `.gitignore`. In the consuming project:
-
-```bash
-yarn add vue pinia @vueuse/core @baku89/pave
-yarn add -D vite @vitejs/plugin-vue stylus vite-plugin-glsl
-```
-
-| Package | Why the consumer needs it |
-|---|---|
-| `pinia` | Tweeq's theme, actions, config and modal stores |
-| `stylus` | Tweeq's components are styled with Stylus |
-| `vite-plugin-glsl` | Tweeq imports shaders |
-| `@baku89/pave` | Imported by Tweeq's source, but only a devDependency there, so a `--production` install skips it |
-
 ```ts
-// vite.config.ts
-import vue from '@vitejs/plugin-vue'
-import {fileURLToPath} from 'node:url'
-import {defineConfig} from 'vite'
-import glsl from 'vite-plugin-glsl'
-
+// vite.config.ts (also add `stylus` and `vite-plugin-glsl` as dev dependencies)
 export default defineConfig({
 	plugins: [glsl(), vue()],
 	resolve: {
@@ -70,29 +98,12 @@ export default defineConfig({
 			},
 		],
 	},
-	define: {
-		// Needed by p-queue inside Tweeq.
-		'process.env.PROMISE_QUEUE_COVERAGE': false,
-	},
+	// Needed by p-queue inside Tweeq.
+	define: {'process.env.PROMISE_QUEUE_COVERAGE': false},
 })
 ```
 
-```jsonc
-// tsconfig.json
-{
-	"compilerOptions": {
-		"paths": {"tweeq": ["./dev_modules/tweeq/src/index.ts"]}
-	}
-}
-```
-
-Things to know:
-
-- **No CSS import.** Styles come with the components; the theme is set as `--tq-*` variables on `<body>` at run time.
-- **Monaco is always pulled in.** The index exports `InputCode` and `MonacoEditor`, so `monaco-editor` (several megabytes) lands in the bundle even if no code input is used. An app without a code editor can alias `monaco-editor` and `monaco-editor-vue3` to a small stub module.
-- **Type checking.** With `vue-tsc` under stricter settings than Tweeq's own (`strict`, `noUnusedLocals`), errors are reported inside Tweeq's source. Filter the report to the project's own files rather than loosening the project's settings.
-- **Network at run time.** The Geist and Geist Mono fonts are loaded from Google Fonts (`src/common.styl`) and icons are fetched from Iconify. Offline, the app shows fallback fonts and empty icons until they have been cached once.
-- **Persistence.** The app id given to `initTweeq` is the `localStorage` namespace. Theme settings, `PaneSplit` sizes and `PaneTabs` selections are stored under it by their `name`, so names must be unique within an app and stable across releases.
+In `tsconfig.json`, map `tweeq` to `./dev_modules/tweeq/src/index.ts` under `paths`. With `vue-tsc` under stricter settings than Tweeq's own, errors are reported inside Tweeq's source; filter the report to the project's own files.
 
 ## Minimal app
 
