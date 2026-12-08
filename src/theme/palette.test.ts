@@ -83,6 +83,11 @@ describe('buildSemanticColors', () => {
 		expect(contrast(colors.colorOnError, colors.colorError)).toBeGreaterThan(3)
 	})
 
+	it('has a visible icon on a warning fill', () => {
+		const colors = buildSemanticColors({background: '#111111', accent: '#878787'})
+		expect(contrast(colors.colorOnWarning, colors.colorWarning)).toBeGreaterThan(4.5)
+	})
+
 	it('keeps the recording red canonical', () => {
 		expect(buildSemanticColors({background: '#111111', accent: '#0000ff'}).colorRec).toBe('#e5484d')
 	})

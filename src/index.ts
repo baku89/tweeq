@@ -15,6 +15,7 @@ export type {
 	ActionItemOptions,
 	ActionOptions,
 } from './stores/actions'
+export {type ConfirmOptions, useModalStore} from './stores/modal'
 export {type InputEmits} from './types'
 export {keyboardTarget} from './use/keyboardTarget'
 export * from './use/useBndr'

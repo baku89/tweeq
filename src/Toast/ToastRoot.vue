@@ -164,6 +164,11 @@ reset-viewport('.TqToastRoot')
 	// Its first line in the middle of a button's height, as one line alone would be.
 	padding-block calc((var(--tq-input-height) - 1lh) / 2)
 
+// A message of several lines keeps them, as Markdown does with `breaks`.
+span.message
+	white-space pre-line
+	overflow-wrap anywhere
+
 .action, .close
 	flex none
 

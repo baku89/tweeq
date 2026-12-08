@@ -13,7 +13,7 @@ export interface ToastOptions {
 	icon?: string
 	/**
 	 * How it is to be taken, which colors its icon: `warning` for something that went other than
-	 * asked, and `error` for something that went wrong.
+	 * asked, and `error`, red, for something that failed.
 	 */
 	tone?: 'info' | 'warning' | 'error'
 	/** The message is Markdown, for what it says to have emphasis, code or a link in it. */
