@@ -69,6 +69,21 @@ interface UseDragOptions {
 	 */
 	shouldDrag?: (event: PointerEvent) => boolean
 
+	/**
+	 * Start dragging at the very first pointer movement instead of after a few
+	 * pixels, so the target follows the pointer with no dead zone. The drag is
+	 * provisional until the pointer has travelled the usual threshold: a release
+	 * before that turns out to have been a click with a little jitter, so
+	 * `onDragCancel` is called (undo what the drag did) followed by `onClick`,
+	 * and `onDragEnd` is not. Pointer lock is requested only once the drag is
+	 * no longer provisional.
+	 * @default false
+	 */
+	eager?: boolean
+
+	/** With `eager`: the provisional drag turned out to be a click. */
+	onDragCancel?: (state: DragState, event: PointerEvent) => void
+
 	onClick?: (state: DragState, event: PointerEvent) => void
 	onDrag?: (state: DragState, event: PointerEvent) => void
 	onDragStart?: (state: DragState, event: PointerEvent) => void
@@ -83,6 +98,8 @@ export function useDrag(
 		pointerType = ['mouse', 'pen', 'touch'],
 		dragDelaySeconds = 0.5,
 		shouldDrag,
+		eager = false,
+		onDragCancel,
 		onClick,
 		onDrag,
 		onDragStart,
@@ -108,6 +125,13 @@ export function useDrag(
 
 	let dragDelayTimer: ReturnType<typeof setTimeout> | undefined
 	let pointerdown = false
+
+	// Where the pointer went down, and the farthest it has been from there. A
+	// drag is "committed" once that distance passes the threshold (or the press
+	// was held long enough); only an eager drag can be dragging yet uncommitted.
+	let press: vec2 = vec2.zero
+	let travelled = 0
+	let committed = false
 
 	const targetEl = computed<HTMLElement | SVGElement | null>(
 		() => unrefElement(target.value) ?? null
@@ -157,7 +181,7 @@ export function useDrag(
 		}
 	})
 
-	function fireDragStart(event: PointerEvent) {
+	function requestLock(event: PointerEvent) {
 		if (
 			unref(lockPointer) &&
 			target.value &&
@@ -169,10 +193,23 @@ export function useDrag(
 			lock(event).catch(() => {})
 			state.pointerLocked = true
 		}
+	}
+
+	// `provisional`: an eager drag that may still be taken back as a click. It
+	// does not lock the pointer yet, so a jittery click never flashes the lock.
+	function fireDragStart(event: PointerEvent, provisional = false) {
+		committed = !provisional
+		if (committed) requestLock(event)
 
 		state.dragging = true
 		state.initial = state.previous
 		onDragStart?.(state, event)
+	}
+
+	function commitDrag(event: PointerEvent) {
+		if (committed) return
+		committed = true
+		requestLock(event)
 	}
 
 	function onPointerDown(event: PointerEvent) {
@@ -190,16 +227,20 @@ export function useDrag(
 
 		// Initialize pointer position
 		state.xy = state.previous = state.initial = [event.clientX, event.clientY]
+		press = state.xy
+		travelled = 0
+		committed = false
 		bound.update()
 
 		if (dragDelaySeconds === 0) {
 			// Start drag immediately
 			fireDragStart(event)
 		} else {
-			dragDelayTimer = setTimeout(
-				() => fireDragStart(event),
-				dragDelaySeconds * 1000
-			)
+			// A long press is a drag even without movement, and no longer a click.
+			dragDelayTimer = setTimeout(() => {
+				if (state.dragging) commitDrag(event)
+				else fireDragStart(event)
+			}, dragDelaySeconds * 1000)
 		}
 
 		// Capture on the (stable) target element, not event.target: a pressed child
@@ -231,18 +272,29 @@ export function useDrag(
 
 		if (vec2.squaredLength(state.delta) === 0) return
 
+		travelled = Math.max(travelled, vec2.dist(press, state.xy))
+		const minDragDistance = event.pointerType === 'mouse' ? 3 : 5
+
 		if (!state.dragging) {
 			// Determine whether dragging has started. The mouse threshold is a few
 			// px, not 1: a 1px threshold reads the incidental jitter of an ordinary
 			// click as a drag, which both nudges the value and (for lockPointer
 			// inputs like InputColor) flashes pointer lock. tweak and pointer lock
 			// both begin here, at this one threshold.
-			const d = vec2.dist(state.initial, state.xy)
-			const minDragDistance = event.pointerType === 'mouse' ? 3 : 5
-			if (d >= minDragDistance) {
+			//
+			// An eager drag starts at once instead, provisionally: the same threshold
+			// then decides, on release, whether it was a drag or a click after all.
+			if (eager) {
+				fireDragStart(event, true)
+			} else if (travelled >= minDragDistance) {
 				clearTimeout(dragDelayTimer)
 				fireDragStart(event)
 			}
+		}
+
+		if (state.dragging && !committed && travelled >= minDragDistance) {
+			clearTimeout(dragDelayTimer)
+			commitDrag(event)
 		}
 
 		if (state.dragging) {
@@ -264,7 +316,11 @@ export function useDrag(
 		state.pointerLocked = false
 
 		if (pointerdown) {
-			if (state.dragging) {
+			if (state.dragging && !committed) {
+				// The provisional drag never left the click zone: take it back.
+				onDragCancel?.(state, event)
+				onClick?.(state, event)
+			} else if (state.dragging) {
 				onDragEnd?.(state, event)
 			} else {
 				onClick?.(state, event)
