@@ -1,5 +1,5 @@
 <script lang="ts" setup generic="T">
-import {useElementBounding, useWindowSize, whenever} from '@vueuse/core'
+import {useElementBounding, useElementSize, useWindowSize, whenever} from '@vueuse/core'
 import {search} from 'fast-fuzzy'
 import {scalar, type vec2} from 'linearly'
 import {
@@ -42,7 +42,11 @@ const $input = useTemplateRef('$input')
 const $select = useTemplateRef<HTMLUListElement>('$select')
 
 const rootBound = useElementBounding($root)
-const {height: windowHeight} = useWindowSize()
+const {height: windowHeight, width: windowWidth} = useWindowSize()
+// The list can be wider than the field, as its longest option is: how wide it is,
+// to keep all of it in the window.
+const $wrapper = useTemplateRef<HTMLElement>('$wrapper')
+const {width: listWidth} = useElementSize($wrapper, undefined, {box: 'border-box'})
 
 // Whether the cropped list has more content above / below the visible window.
 const canScrollUp = ref(false)
@@ -155,8 +159,12 @@ function initDropdownTop() {
 }
 
 const popoverPlacement = computed<vec2 | 'bottom'>(() => {
-	// 2px === border width + focus outline
-	const left = rootBound.left.value - 2
+	// 2px === border width + focus outline. From the left of the field, or as far
+	// to the left of that as a list wider than the field needs to stay in the window.
+	const left = Math.max(
+		VIEWPORT_MARGIN,
+		Math.min(rootBound.left.value - 2, windowWidth.value - VIEWPORT_MARGIN - listWidth.value)
+	)
 
 	// While typing to filter, just drop the (usually short) list below the input.
 	if (displayEdited.value) {
@@ -486,8 +494,9 @@ onBeforeUnmount(() => {
 			@update:open="onPopoverUpdateOpen"
 		>
 			<div
+				ref="$wrapper"
 				class="select-wrapper"
-				:style="{width: rootBound.width.value + 2 + 'px'}"
+				:style="{minWidth: rootBound.width.value + 2 + 'px'}"
 				@wheel="onWheel"
 			>
 				<ul
@@ -514,7 +523,7 @@ onBeforeUnmount(() => {
 								class="option-icon"
 								:icon="icons[options.indexOf(item)]!"
 							/>
-							{{ labelizer(item) }}
+							<span class="option-label">{{ labelizer(item) }}</span>
 						</slot>
 					</li>
 				</ul>
@@ -617,8 +626,13 @@ $right-arrow-width = 1em
 	.TqInputDropdown:focus-within &
 		opacity 1
 
+// As wide as the field at least, and as its longest option where that is longer,
+// as far as there is room: a name is told from another by how it ends, as often
+// as not, so it is not cut short to fit a narrow field.
 .select-wrapper
 	position relative
+	width max-content
+	max-width calc(100vw - 12px)
 
 .select
 	margin 1px
@@ -683,6 +697,8 @@ $right-arrow-width = 1em
 	justify-content center
 	color var(--tq-color-text)
 	border-radius var(--tq-radius-input)
+	// One line each, whatever it says: a row is as high as a field is.
+	white-space nowrap
 
 	&.current
 		background var(--tq-color-accent-soft)
@@ -691,7 +707,14 @@ $right-arrow-width = 1em
 		background var(--tq-color-accent)
 		color var(--tq-color-on-accent)
 
+// What is still too long for the room there is ends in an ellipsis.
+.option-label
+	min-width 0
+	overflow hidden
+	text-overflow ellipsis
+
 .option-icon
+	flex none
 	width calc(var(--tq-input-height) - 4px)
 	height calc(var(--tq-input-height) - 4px)
 </style>
