@@ -37,6 +37,10 @@ export default defineUserConfig({
 				link: '/',
 			},
 			{
+				text: 'Guide',
+				link: '/guide',
+			},
+			{
 				text: 'Features',
 				link: '/features',
 			},

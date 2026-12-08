@@ -4,6 +4,9 @@ heroImage: /logo.svg
 heroHeight: 160
 actionText: Get Started →
 actions:
+  - text: Guide
+    link: /guide
+    type: secondary
   - text: Components
     link: /components
   - text: Features
@@ -41,6 +44,8 @@ Tweeq is a collection of [Vue.js](https://vuejs.org) components for creative pro
 It is continuously developed by the visual artist [Baku Hashimoto](https://baku89.com).
 
 ## How to Use
+
+The [Guide](./guide.md) has the setup details, a minimal app, and the conventions for units, icons, hints, layout, colors and custom graphics.
 
 ### Installation
 

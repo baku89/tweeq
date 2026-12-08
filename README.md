@@ -22,6 +22,8 @@ npm install tweeq vue pinia
 
 Pages without a build step can import `https://cdn.jsdelivr.net/npm/tweeq@0.1/lib/browser/tweeq.js` with an import map for `vue`; see [examples/no-build.html](./examples/no-build.html) and the [documentation](https://baku89.github.io/tweeq/).
 
+See the [Guide](./docs/guide.md) for setup details, a minimal app and the design conventions. Coding agents: start from [AGENTS.md](./AGENTS.md).
+
 ## Project Setup
 
 ```
