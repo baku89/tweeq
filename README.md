@@ -14,6 +14,14 @@ Tweeq is a collection of [Vue.js](https://vuejs.org) components for design tools
 
 It has been continuously developed by the visual artist [Baku Hashimoto](https://baku89.com).
 
+## Installation
+
+```
+npm install tweeq vue pinia
+```
+
+Pages without a build step can import `https://cdn.jsdelivr.net/npm/tweeq@0.1/lib/browser/tweeq.js` with an import map for `vue`; see [examples/no-build.html](./examples/no-build.html) and the [documentation](https://baku89.github.io/tweeq/).
+
 ## Project Setup
 
 ```

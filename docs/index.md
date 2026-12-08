@@ -45,14 +45,48 @@ It is continuously developed by the visual artist [Baku Hashimoto](https://baku8
 ### Installation
 
 ```bash
-yarn add baku89/tweeq pinia
+npm install tweeq vue pinia
 ```
+
+Vue and Pinia are peer dependencies: the app and Tweeq share one copy of each. There is no stylesheet to import; the components bring their styles.
+
+### Without a build step
+
+A page without a bundler can load the self-contained bundle from a CDN. Only Vue comes from outside, through an import map:
+
+```html
+<script type="importmap">
+	{
+		"imports": {
+			"vue": "https://cdn.jsdelivr.net/npm/vue@3/dist/vue.esm-browser.prod.js",
+			"tweeq": "https://cdn.jsdelivr.net/npm/tweeq@0.1/lib/browser/tweeq.js"
+		}
+	}
+</script>
+<script type="module">
+	import {createApp} from 'vue'
+	import * as Tq from 'tweeq'
+
+	const app = createApp({
+		components: Tq,
+		setup() {
+			Tq.initTweeq('com.yourid.yourapp', {colorMode: 'dark'})
+		},
+		template: `<App>...</App>`,
+	})
+	app.use(Tq.createPinia()) // the copy of Pinia that is inside the bundle
+	app.directive('tooltip', Tq.vTooltip)
+	app.mount('#app')
+</script>
+```
+
+A complete page is in [examples/no-build.html](https://github.com/baku89/tweeq/blob/main/examples/no-build.html). The code editor (Monaco) is a separate chunk that is downloaded only when an `InputCode` is shown.
 
 ### index.ts 
 
 ```ts
 import {createPinia} from 'pinia'
-import {initTweeq} from 'baku89/tweeq'
+import {initTweeq} from 'tweeq'
 
 app.use(pinia)
 
@@ -65,7 +99,7 @@ initTweeq('com.yourid.yourapp', {
 ### App.vue
 
 ```ts
-import {useTweeq} from 'baku89/tweeq'
+import {useTweeq} from 'tweeq'
 
 const Tq = useTweeq()
 
