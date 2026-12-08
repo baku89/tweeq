@@ -14,6 +14,10 @@ Tweeq is a collection of [Vue.js](https://vuejs.org) components for design tools
 
 It has been continuously developed by the visual artist [Baku Hashimoto](https://baku89.com).
 
+## Using Tweeq in an App
+
+See the [Guide](./docs/guide.md) for setup, a minimal app and the design conventions. Coding agents: start from [AGENTS.md](./AGENTS.md).
+
 ## Project Setup
 
 ```
