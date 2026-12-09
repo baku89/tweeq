@@ -8,6 +8,7 @@ import {
 	onBeforeUnmount,
 	type Ref,
 	ref,
+	toRef,
 	useTemplateRef,
 	watch,
 } from 'vue'
@@ -15,6 +16,7 @@ import {
 import {Icon} from '../Icon'
 import {InputString} from '../InputString'
 import {Popover} from '../Popover'
+import {useMultiSelectStore} from '../stores/multiSelect'
 import {useThemeStore} from '../stores/theme'
 import {type InputEmits, useLabelizer} from '../types'
 import {unsignedMod} from '../util'
@@ -442,6 +444,25 @@ onBeforeUnmount(() => {
 	window.removeEventListener('pointerup', onPointerupWhileOpen)
 	stopAutoScroll()
 })
+
+//------------------------------------------------------------------------------
+// Multi Select
+
+// It is selected as one input while its list is open, and stays so as the last touched.
+useMultiSelectStore().register({
+	type: 'opaque',
+	el: $root,
+	focusing: open,
+	data: toRef(() => props.multiSelectData),
+	options: computed(() => props.options),
+	getValue: () => model.value as never,
+	setValue(value) {
+		model.value = value
+	},
+	confirm() {
+		emit('confirm')
+	},
+})
 </script>
 
 <template>
@@ -455,6 +476,7 @@ onBeforeUnmount(() => {
 	>
 		<InputString
 			ref="$input"
+			:multiSelect="false"
 			:modelValue="display"
 			class="field"
 			:class="{'hide-text': showValueIcon}"

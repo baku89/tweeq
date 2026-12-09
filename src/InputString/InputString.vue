@@ -163,7 +163,7 @@ const font = computed(() => {
 const multi = useMultiSelectStore().register({
 	type: 'string',
 	el: $input,
-	focusing: focused,
+	focusing: computed(() => props.multiSelect !== false && focused.value),
 	data: toRef(() => props.multiSelectData),
 	getValue: () => local.value,
 	setValue(value) {

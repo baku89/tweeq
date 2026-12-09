@@ -26,8 +26,9 @@ const menuItems = (): MenuItem[] =>
 	angleMenu(model.value, value => (model.value = value), props.menuItems)
 
 const forwarded = computed(() => {
-	const {display, angle, ...given} = props
-	const rest = angle ? {...given, menuItems} : given
+	// `angle` goes on as well, for a device that turns it to know it is one.
+	const {display, ...given} = props
+	const rest = given.angle ? {...given, menuItems} : given
 	if (!display) return rest
 	const {min, max, step, default: initial} = rest
 	return {

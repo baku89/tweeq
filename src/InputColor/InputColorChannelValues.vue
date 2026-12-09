@@ -94,6 +94,7 @@ function onUpdateChannel(channel: ColorChannel, value: number) {
 				:max="360"
 				:precision="0"
 				:bar="false"
+				angle
 				suffix="°"
 				inline-position="start"
 				@update:modelValue="onUpdateChannel('h', $event / 360)"

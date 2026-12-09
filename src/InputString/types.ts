@@ -13,6 +13,11 @@ export interface InputStringProps extends InputBoxProps {
 	validator?: Validator<string>
 	/** Shown while the input is empty. */
 	placeholder?: string
+	/**
+	 * Whether it is selected by itself among inputs, as it is by default: not where it is a
+	 * part of another input, such as the field of a dropdown, which is selected instead.
+	 */
+	multiSelect?: boolean
 	/** An icon at the left. Press it, with `leftIconPressable`, for `leftIconClick`. */
 	leftIcon?: string
 	leftIconPressable?: boolean

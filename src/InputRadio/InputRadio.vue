@@ -1,9 +1,10 @@
 <script lang="ts" setup generic="T">
-import {useResizeObserver} from '@vueuse/core'
+import {useFocusWithin, useResizeObserver} from '@vueuse/core'
 import {uniqueId} from 'lodash-es'
-import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue'
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch} from 'vue'
 
 import {Icon} from '../Icon'
+import {useMultiSelectStore} from '../stores/multiSelect'
 import {vTooltip} from '../Tooltip'
 import {type InputEmits, type LabelizerProps, useLabelizer} from '../types'
 
@@ -17,13 +18,15 @@ type Props = LabelizerProps<T> & {
 	icons?: string[]
 	tooltips?: string[]
 	disabled?: boolean
+	/** What it stands for, to whoever provides its host. */
+	multiSelectData?: unknown
 }
 
 const model = defineModel<T>({required: true})
 
 const props = defineProps<Props>()
 
-defineEmits<InputEmits>()
+const emit = defineEmits<InputEmits>()
 
 defineSlots<{
 	option: {label: string; value: T; isActive: boolean}
@@ -233,6 +236,26 @@ function onPointerDown(e: PointerEvent) {
 }
 
 onBeforeUnmount(endDrag)
+
+//------------------------------------------------------------------------------
+// Multi Select
+
+// It is selected as one input once it is pressed, or the keyboard comes to it.
+const {focused: focusedWithin} = useFocusWithin($ul)
+useMultiSelectStore().register({
+	type: 'opaque',
+	el: computed(() => $ul.value ?? null),
+	focusing: computed(() => dragging.value || focusedWithin.value),
+	data: toRef(() => props.multiSelectData),
+	options: computed(() => props.options),
+	getValue: () => model.value as never,
+	setValue(value) {
+		model.value = value
+	},
+	confirm() {
+		emit('confirm')
+	},
+})
 </script>
 
 <template>

@@ -282,6 +282,15 @@ const multi = useMultiSelectStore().register({
 	type: 'number',
 	el: $root,
 	focusing: useFocus($root).focused,
+	// An angle in degrees, without end.
+	range: computed(() => ({
+		min: Number.MIN_SAFE_INTEGER,
+		max: Number.MAX_SAFE_INTEGER,
+		clampMin: false,
+		clampMax: false,
+		precision: 2,
+		angle: true,
+	})),
 	getValue: () => local.value,
 	setValue(value) {
 		local.value = value

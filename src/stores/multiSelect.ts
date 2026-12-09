@@ -36,11 +36,34 @@ export type MultiSelectType =
 
 type MultiSelectValue = number | string | boolean | HSVA
 
+/**
+ * What a number may be, as its input says: for a device that sets it by itself, such
+ * as a knob that can be felt, to stop where the input stops and to click at its steps.
+ */
+export interface MultiSelectRange {
+	min: number
+	max: number
+	/** Whether the input keeps the value within `min` and `max`, rather than only showing them. */
+	clampMin: boolean
+	clampMax: boolean
+	step?: number
+	precision: number
+	/** It is an angle in degrees. */
+	angle: boolean
+}
+
 export interface MultiSelectSource {
 	type: MultiSelectType
 	el: Ref<HTMLElement | Component | null>
 	focusing: Readonly<Ref<boolean>>
 	speed?: Readonly<Ref<number>>
+	/** For a number: what it may be. */
+	range?: Readonly<Ref<MultiSelectRange>>
+	/**
+	 * For one of several, as a dropdown or radio buttons are: what it may be, in order, for a
+	 * device that sets it by itself, such as a knob that can be felt, to click at each.
+	 */
+	options?: Readonly<Ref<readonly unknown[]>>
 	/** What the input stands for, to whoever provides its host. */
 	data?: Readonly<Ref<unknown>>
 	/**
@@ -292,6 +315,16 @@ export const useMultiSelectStore = defineStore('multiSelect', () => {
 		}
 	}
 
+	/**
+	 * The inputs whose `data` is as `matches` says, selected or not: for what is picked out
+	 * elsewhere, such as by a handle on a canvas, to be found here without being selected.
+	 */
+	function inputsWhere(matches: (data: unknown) => boolean) {
+		return [...inputs.values()].filter(
+			input => input.data !== undefined && matches(unref(input.data))
+		)
+	}
+
 	// Through every host among the selected, of which there is usually the one.
 	function batch(write: () => void) {
 		const hosts = new Set(selectedInputs.value.map(input => input.host))
@@ -465,6 +498,7 @@ export const useMultiSelectStore = defineStore('multiSelect', () => {
 		selectedInputs,
 		selectWithin,
 		selectWhere,
+		inputsWhere,
 		allSelectedWithin,
 		setPopupEl: (el: HTMLElement) => {
 			popupEl = el

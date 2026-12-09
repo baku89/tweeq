@@ -523,12 +523,29 @@ const multi = useMultiSelectStore().register({
 		if (!barVisible.value) return 1
 		return (props.max - props.min) / width.value
 	}),
+	range: computed(() => ({
+		min: props.min,
+		max: props.max,
+		clampMin: props.clampMin,
+		clampMax: props.clampMax,
+		step: props.step,
+		precision: props.precision,
+		angle: props.angle ?? false,
+	})),
 	getValue: () => local.value,
 	setValue(value) {
 		const result = unref(validate)(value)
 		if (result.value === undefined) return false
 
 		local.value = result.value
+
+		// Set from elsewhere while it has the caret, as by a knob: what it shows follows, which
+		// what is typed would not, and the caret stays after it, with none of it selected.
+		if (focused.value && !tweaking.value) {
+			const shown = print.value(local.value)
+			display.value = shown
+			nextTick(() => $input.value?.select(shown.length, shown.length))
+		}
 	},
 	confirm() {
 		emit('confirm')
