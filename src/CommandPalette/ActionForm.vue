@@ -377,7 +377,7 @@ reset-viewport('.TqActionForm')
 	border-radius 8px
 	background var(--tq-color-surface)
 	border 1px solid var(--tq-color-border)
-	box-shadow var(--tq-shadow-popup)
+	box-shadow var(--tq-shadow-menu)
 	// It comes down from the top and a little past where it stops, then settles: by `translate`
 	// and `scale`, which leave alone the `transform` that puts it where it is.
 	transform-origin 50% 0

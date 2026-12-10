@@ -53,6 +53,10 @@ export interface Theme {
 
 	/** The shadow of what floats over the rest, in a box-shadow or a drop-shadow() */
 	shadowPopup: string
+	/** The shadows of a panel that floats near what it is over. */
+	shadowPane: string
+	/** The shadows of a menu or a popup, which floats further off. */
+	shadowMenu: string
 
 	// Input
 

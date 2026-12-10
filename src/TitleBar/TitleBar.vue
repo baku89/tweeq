@@ -18,7 +18,7 @@ defineSlots<{
 
 const actions = useActionsStore()
 
-const appIcon = useTemplateRef<any>('appIcon')
+const app = useTemplateRef<HTMLElement>('app')
 const appMenu = useTemplateRef<any>('appMenu')
 
 const isMenuShown = ref(false)
@@ -55,15 +55,22 @@ const menus = computed(() => actions.menu.map(convertToMenuItem))
 		@focusout="hasFocusWithin = false"
 	>
 		<div class="left">
-			<ColorIcon
-				ref="appIcon"
-				class="app-icon"
-				:src="icon"
+			<!-- The icon and the name are one thing to press: all of what says which app this is opens its menu. -->
+			<button
+				ref="app"
+				class="app"
+				type="button"
 				:class="{shown: isMenuShown}"
+				aria-haspopup="menu"
+				:aria-expanded="isMenuShown"
+				:aria-label="`${name} menu`"
 				@click="isMenuShown = !isMenuShown"
-			/>
+			>
+				<ColorIcon class="app-icon" :src="icon" />
+				<span class="app-name">{{ name }}</span>
+			</button>
 			<Popover
-				:reference="appIcon"
+				:reference="app"
 				placement="bottom-start"
 				v-model:open="isMenuShown"
 			>
@@ -74,7 +81,6 @@ const menus = computed(() => actions.menu.map(convertToMenuItem))
 					@close="isMenuShown = false"
 				/>
 			</Popover>
-			<span class="app-name">{{ name }}</span>
 			<slot name="left" />
 		</div>
 		<div class="center">
@@ -132,16 +138,35 @@ const menus = computed(() => actions.menu.map(convertToMenuItem))
 .right
 	justify-content flex-end
 
-.app-icon
+.app
+	display flex
+	align-items center
+	gap var(--tq-gap-control)
 	height var(--tq-input-height)
+	padding 0
+	border none
+	border-radius var(--tq-radius-input)
+	background none
+	color inherit
+	font inherit
+	cursor pointer
+	transition color .1s
 
+	// It says it can be pressed by its color, the icon's lines and the name alike, and not by a box behind it.
+	&:hover
 	&.shown
 		color var(--tq-color-accent)
+
+	&:focus-visible
+		outline 2px solid var(--tq-color-accent)
+		outline-offset 1px
+
+.app-icon
+	height var(--tq-input-height)
 
 .app-name
 	font-family 500
 	font-family var(--tq-font-heading)
 	font-size calc(var(--titlebar-area-height) * .4)
-	margin-right .2em
 	line-height var(--tq-input-height)
 </style>

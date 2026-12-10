@@ -53,3 +53,33 @@ describe('parseTimecode', () => {
 		expect(parseTimecode('-100Frames', 24)).toBe(-100)
 	})
 })
+
+describe('a rate that is not a whole number', () => {
+	it('is counted by the whole number above it', async () => {
+		const {formatTimecode, nominalRate} = await import('./utils')
+		expect(nominalRate(29.97)).toBe(30)
+		expect(nominalRate(23.976)).toBe(24)
+		expect(nominalRate(24)).toBe(24)
+		expect(formatTimecode(1800, 29.97)).toBe('01:00:00')
+		expect(parseTimecode('1:00:00', 29.97)).toBe(1800)
+		expect(replaceTimecodeWithFrames('1:00 + 1', 30)).toBe('30 + 1')
+	})
+
+	it('leaves out names to stay near the clock, where it is asked to and can', async () => {
+		const {dropsFrames, formatTimecode} = await import('./utils')
+		expect(dropsFrames(29.97)).toBe(true)
+		expect(dropsFrames(59.94)).toBe(true)
+		expect(dropsFrames(23.976)).toBe(false)
+		expect(dropsFrames(30)).toBe(false)
+		expect(formatTimecode(1799, 29.97, true)).toBe('00:59;29')
+		expect(formatTimecode(1800, 29.97, true)).toBe('01:00;02')
+		expect(formatTimecode(17982, 29.97, true)).toBe('10:00;00')
+		expect(formatTimecode(107892, 29.97, true)).toBe('1:00:00;00')
+		expect(formatTimecode(1800, 30, true)).toBe('01:00:00')
+		for (let frame = 0; frame < 40000; frame += 13) {
+			expect(parseTimecode(formatTimecode(frame, 29.97, true), 29.97)).toBe(frame)
+			expect(parseTimecode(formatTimecode(frame, 59.94, true), 59.94)).toBe(frame)
+		}
+		expect(replaceTimecodeWithFrames('01:00;02', 29.97)).toBe('1800')
+	})
+})

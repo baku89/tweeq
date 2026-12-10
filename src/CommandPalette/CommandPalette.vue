@@ -238,7 +238,7 @@ reset-viewport('.TqCommandPalette')
 	border 1px solid var(--tq-color-border)
 	backdrop-filter blur(4px)
 	padding 0 9px
-	box-shadow var(--tq-shadow-popup)
+	box-shadow var(--tq-shadow-menu)
 
 .searchContainer
 	display flex

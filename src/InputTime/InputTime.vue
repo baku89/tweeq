@@ -24,6 +24,7 @@ import {type ValidateResult} from '../validator'
 import {type InputTimeProps, type TimeFormat} from './types'
 import {
 	formatTimecode,
+	nominalRate,
 	replaceTimecodeWithFrames,
 	useInputTimeContext,
 } from './utils'
@@ -37,6 +38,9 @@ const props = withDefaults(defineProps<InputTimeProps>(), {
 })
 
 const emit = defineEmits<InputEmits>()
+
+/** The whole number of frames a second is counted by: 30 for 29.97. */
+const nominal = computed(() => nominalRate(props.frameRate))
 
 const context = useInputTimeContext()
 
@@ -85,7 +89,7 @@ const tweakScale = computed(() => {
 
 const tweakSpeed = computed(() => {
 	const scale = tweakScale.value
-	const fps = props.frameRate
+	const fps = nominal.value
 
 	if (scale <= 0) return 1 / 4 // frames
 	if (scale === 1) return fps / 10 // seconds
@@ -95,7 +99,7 @@ const tweakSpeed = computed(() => {
 
 const tweakSnapParams = computed<[step: number, offset: number]>(() => {
 	const scale = tweakScale.value
-	const fps = props.frameRate
+	const fps = nominal.value
 
 	if (!doSnap!.value) return [1, 0]
 
@@ -195,7 +199,7 @@ function print(model: number, format: TimeFormat) {
 		return model + 'F'
 	}
 
-	return formatTimecode(model, props.frameRate)
+	return formatTimecode(model, props.frameRate, props.dropFrame)
 }
 
 const display = ref('')
@@ -342,7 +346,7 @@ function radialLine(t: number, innerRadius: number, outerRadius: number) {
 
 const meters = computed(() => {
 	const scale = tweakScale.value
-	const fps = props.frameRate
+	const fps = nominal.value
 
 	let angles
 	if (scale === 0) {
@@ -357,22 +361,22 @@ const meters = computed(() => {
 })
 
 const frameTick = computed(() => {
-	const f = model.value % props.frameRate
-	return Path.toD(radialLine(f / props.frameRate, 48, 48))
+	const f = model.value % nominal.value
+	return Path.toD(radialLine(f / nominal.value, 48, 48))
 })
 
 const secondTick = computed(() => {
-	const s = Math.floor(model.value / props.frameRate) % 60
+	const s = Math.floor(model.value / nominal.value) % 60
 	return Path.toD(radialLine(s / 60, -15, 45))
 })
 
 const minuteTick = computed(() => {
-	const m = Math.floor(model.value / (props.frameRate * 60)) % 60
+	const m = Math.floor(model.value / (nominal.value * 60)) % 60
 	return Path.toD(radialLine(m / 60, 0, 40))
 })
 
 const hourTick = computed(() => {
-	const h = Math.floor(model.value / (props.frameRate * 60 * 60)) % 24
+	const h = Math.floor(model.value / (nominal.value * 60 * 60)) % 24
 
 	if (h === 0) return Path.toD(Path.empty)
 
@@ -399,12 +403,12 @@ const hourTick = computed(() => {
 		@confirm="confirm"
 		@reset="onReset"
 		@pointerenter="tweakScaleByHover = 0"
-		@keydown.exact.up.prevent="increment(frameRate)"
-		@keydown.exact.down.prevent="increment(-frameRate)"
+		@keydown.exact.up.prevent="increment(nominal)"
+		@keydown.exact.down.prevent="increment(-nominal)"
 		@keydown.exact.alt.up.prevent="increment(1)"
 		@keydown.exact.alt.down.prevent="increment(-1)"
-		@keydown.exact.shift.up.prevent="increment(60 * frameRate)"
-		@keydown.exact.shift.down.prevent="increment(-60 * frameRate)"
+		@keydown.exact.shift.up.prevent="increment(60 * nominal)"
+		@keydown.exact.shift.down.prevent="increment(-60 * nominal)"
 	>
 		<template #inactiveContent>
 			<div class="digits">

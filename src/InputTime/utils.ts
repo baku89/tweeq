@@ -12,7 +12,27 @@ export const useInputTimeContext = defineStore('tq.inputTime', () => {
 	return {format}
 })
 
-export function formatTimecode(frames: number, frameRate: number) {
+/**
+ * The whole number of frames a second is counted by on a timecode: 30 for 29.97, 24 for 23.976,
+ * and the rate itself where it is a whole number.
+ */
+export function nominalRate(frameRate: number): number {
+	return Math.max(1, Math.ceil(frameRate - 1e-9))
+}
+
+/**
+ * Whether a timecode at this rate can leave out names to stay near the clock: a rate of
+ * television counted by thirties, as 29.97 and 59.94 are.
+ */
+export function dropsFrames(frameRate: number): boolean {
+	const counted = nominalRate(frameRate)
+	return counted % 30 === 0 && Math.abs(frameRate - (counted * 1000) / 1001) < 0.006
+}
+
+/** How many names a drop frame timecode leaves out of each minute but every tenth. */
+const droppedIn = (counted: number): number => counted / 15
+
+export function formatTimecode(frames: number, frameRate: number, dropFrame = false) {
 	let sign = ''
 
 	if (frames < 0) {
@@ -20,15 +40,30 @@ export function formatTimecode(frames: number, frameRate: number) {
 		frames = -frames
 	}
 
-	const h = Math.floor(frames / (frameRate * 3600))
-	const m = Math.floor((frames % (frameRate * 3600)) / (frameRate * 60))
-	const s = Math.floor((frames % (frameRate * 60)) / frameRate)
-	const f = frames % frameRate
+	const fps = nominalRate(frameRate)
+	const drops = dropFrame && dropsFrames(frameRate)
+
+	if (drops) {
+		const dropped = droppedIn(fps)
+		const inMinute = fps * 60 - dropped
+		const inTen = fps * 600 - dropped * 9
+		const [tens, within] = [Math.floor(frames / inTen), frames % inTen]
+		// The first minute of each ten has all of its names
+		frames +=
+			dropped * 9 * tens +
+			(within >= fps * 60 ? dropped * (1 + Math.floor((within - fps * 60) / inMinute)) : 0)
+	}
+
+	const h = Math.floor(frames / (fps * 3600))
+	const m = Math.floor((frames % (fps * 3600)) / (fps * 60))
+	const s = Math.floor((frames % (fps * 60)) / fps)
+	const f = frames % fps
+	const last = (drops ? ';' : ':') + pad(f)
 
 	if (h > 0) {
-		return sign + [h, pad(m), pad(s), pad(f)].join(':')
+		return sign + [h, pad(m), pad(s)].join(':') + last
 	} else {
-		return sign + [pad(m), pad(s), pad(f)].join(':')
+		return sign + [pad(m), pad(s)].join(':') + last
 	}
 
 	function pad(n: number) {
@@ -40,9 +75,9 @@ export function replaceTimecodeWithFrames(
 	expr: string,
 	frameRate: number
 ): string {
-	// Comma-separated timecode
-	expr = expr.replaceAll(/([0-9+\-.]+:)+[0-9+\-.]+/gi, (match: string) => {
-		return parseTimecode(match, 24)?.toString() ?? '0'
+	// Timecode, with `;` before the frames for one that drops them
+	expr = expr.replaceAll(/([0-9+\-.]+:)*[0-9+\-.]+[:;][0-9+\-.]+/gi, (match: string) => {
+		return parseTimecode(match, frameRate)?.toString() ?? '0'
 	})
 
 	// Frames
@@ -77,15 +112,22 @@ export function parseTimecode(timecode: string, frameRate: number) {
 		timecode = timecode.slice(1)
 	}
 
-	if (timecode.includes(':')) {
-		const digits = timecode.split(':').map(Number).reverse()
+	if (/[:;]/.test(timecode)) {
+		const fps = nominalRate(frameRate)
+		const drops = timecode.includes(';') && dropsFrames(frameRate)
+		const digits = timecode.split(/[:;]/).map(Number).reverse()
 
 		let frames = 0
 
 		for (let i = 0; i < digits.length; i++) {
-			const multiplier =
-				i === 0 ? 1 : i === 1 ? frameRate : frameRate * Math.pow(60, i - 1)
+			const multiplier = i === 0 ? 1 : i === 1 ? fps : fps * Math.pow(60, i - 1)
 			frames += digits[i]! * multiplier
+		}
+
+		if (drops) {
+			// The names left out of the minutes gone by are of no frames
+			const minutes = (digits[2] ?? 0) + (digits[3] ?? 0) * 60
+			frames -= droppedIn(fps) * (minutes - Math.floor(minutes / 10))
 		}
 
 		return sign * frames

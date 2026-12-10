@@ -518,7 +518,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 	padding: 2px 8px;
 	border-radius: var(--tq-radius-input);
 	background: var(--tq-color-surface);
-	box-shadow: var(--tq-shadow-popup);
+	box-shadow: var(--tq-shadow-menu);
 	white-space: nowrap;
 	pointer-events: none;
 }
@@ -537,6 +537,6 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 .TqParameterTree.dragging :deep(.TqParameterTreeItem.lifted) {
 	border-radius: var(--tq-radius-input);
 	background: var(--tq-color-surface);
-	box-shadow: var(--tq-shadow-popup);
+	box-shadow: var(--tq-shadow-menu);
 }
 </style>

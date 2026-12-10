@@ -451,7 +451,7 @@ function onPointerCancel(e: PointerEvent) {
 
 	&.dragging
 		background var(--tq-color-surface)
-		box-shadow var(--tq-shadow-popup)
+		box-shadow var(--tq-shadow-menu)
 
 		.handle
 			cursor grabbing

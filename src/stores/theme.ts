@@ -123,6 +123,8 @@ export const useThemeStore = defineStore('theme', () => {
 	const theme = computed<Theme>(() => {
 		const radixColors = radix.value
 		const dark = seeds.value.colorMode === 'dark'
+		// A shadow of so much black: in the dark, more of it, as there is less to tell it from.
+		const shade = (alpha: number): string => `rgb(0 0 0 / ${Math.min(1, dark ? alpha * 3 : alpha)})`
 
 		return {
 			// Accent
@@ -147,6 +149,11 @@ export const useThemeStore = defineStore('theme', () => {
 				: `color-mix(in srgb, transparent, ${radixColors.grayScale[11]} 12%)`,
 			// No spread, so that it also goes in a drop-shadow().
 			shadowPopup: `0 2px 8px var(--tq-color-shadow)`,
+			// What floats is told from what is under it by three shadows, as Figma's are: a hair of
+			// a line all around, a soft one that reaches, and a tight one close under it. A panel is
+			// near what it is over, and a menu or a popup further off.
+			shadowPane: `0 0 0.5px ${shade(0.18)}, 0 3px 8px ${shade(0.1)}, 0 1px 3px ${shade(0.1)}`,
+			shadowMenu: `0 0 0.5px ${shade(0.12)}, 0 10px 16px ${shade(0.12)}, 0 2px 5px ${shade(0.15)}`,
 
 			// Input
 			colorInput: radixColors.grayScale[2],
