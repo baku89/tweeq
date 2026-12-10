@@ -16,7 +16,6 @@ import {
 	markRaw,
 	onBeforeUnmount,
 	reactive,
-	ref,
 	type Ref,
 	unref,
 	watch,
@@ -195,43 +194,6 @@ export const useMultiSelectStore = defineStore('multiSelect', () => {
 			pressAside = false
 		},
 		pressOptions
-	)
-
-	const hoveredId = ref<symbol | null>(null)
-
-	/**
-	 * The input the pointer is over, the innermost where one is in another, as a field is in
-	 * its parameter: for a device that sets a value by itself, such as a knob that can be
-	 * felt, to set the one that is pointed at before it is selected.
-	 */
-	const hoveredInput = computed(() =>
-		hoveredId.value ? (inputs.get(hoveredId.value) ?? null) : null
-	)
-
-	function inputAt(target: Node): symbol | null {
-		let found: {id: symbol; el: Element} | null = null
-		for (const {id, el} of inputs.values()) {
-			const at = unrefElement(el) as Element | null | undefined
-			if (!at || !nodeContains(at, target)) continue
-			if (!found || nodeContains(found.el, at)) found = {id, el: at}
-		}
-		return found?.id ?? null
-	}
-
-	useEventListener(
-		'pointerover',
-		e => {
-			if (e.pointerType === 'touch') return
-			hoveredId.value = inputAt(e.target as Node)
-		},
-		{passive: true}
-	)
-	useEventListener(
-		'pointerout',
-		e => {
-			if (e.relatedTarget === null) hoveredId.value = null
-		},
-		{passive: true}
 	)
 
 	// Defocus all when clicking outside of inputs except for popup
@@ -490,7 +452,6 @@ export const useMultiSelectStore = defineStore('multiSelect', () => {
 		onBeforeUnmount(() => {
 			inputs.delete(id)
 			selectedIds.delete(id)
-			if (hoveredId.value === id) hoveredId.value = null
 		})
 
 		// What the input carries along: the others selected of its type. It writes its
@@ -535,9 +496,6 @@ export const useMultiSelectStore = defineStore('multiSelect', () => {
 		edit,
 		commands,
 		selectedInputs,
-		hoveredInput,
-		/** Select the input alone, as a device that sets it does once it has set it. */
-		selectOnly: narrowTo,
 		selectWithin,
 		selectWhere,
 		inputsWhere,
