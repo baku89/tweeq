@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-import {Path, Rect} from '@baku89/pave'
+import {Path} from '@baku89/pave'
 import {useFocus, useMagicKeys, useWindowSize} from '@vueuse/core'
+import {Rect} from 'geome'
 import {scalar, vec2} from 'linearly'
 import {range} from 'lodash-es'
 import {computed, ref, toRef, useTemplateRef, watch} from 'vue'

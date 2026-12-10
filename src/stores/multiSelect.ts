@@ -1,10 +1,10 @@
-import {Rect} from '@baku89/pave'
 import {
 	onKeyStroke,
 	reactiveComputed,
 	unrefElement,
 	useEventListener,
 } from '@vueuse/core'
+import {Rect} from 'geome'
 import {vec2} from 'linearly'
 import {defineStore} from 'pinia'
 import {

@@ -1,4 +1,4 @@
-import {Rect} from '@baku89/pave'
+import {Rect} from 'geome'
 import {checkIntersection} from 'line-intersect'
 import {vec2} from 'linearly'
 import {partial} from 'lodash-es'

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import {Rect} from '@baku89/pave'
+import {Rect} from 'geome'
 import {scalar} from 'linearly'
 import {computed, useTemplateRef} from 'vue'
 

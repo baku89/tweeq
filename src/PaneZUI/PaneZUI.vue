@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {Rect} from '@baku89/pave'
 import {useElementBounding} from '@vueuse/core'
+import {Rect} from 'geome'
 import {mat2d, scalar, vec2} from 'linearly'
 import {computed, shallowRef, useTemplateRef, watch, watchEffect} from 'vue'
 
