@@ -65,7 +65,7 @@ defineExpose({trigger})
 				<span class="title">{{ title }}</span>
 				<span v-if="state" class="state" :class="tone">{{ state }}</span>
 			</div>
-			<div v-if="error" class="error">{{ error }}</div>
+			<div v-if="error" class="error-text">{{ error }}</div>
 			<slot />
 		</div>
 	</Popover>
@@ -111,7 +111,9 @@ defineExpose({trigger})
 	&.busy
 		color var(--tq-color-accent)
 
-.error
+// Not `.error`: the trigger carries its tone as a class of that name, and would
+// take this width too.
+.error-text
 	// Takes the menu's width rather than setting it, and wraps inside it.
 	width 0
 	min-width 100%
