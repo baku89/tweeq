@@ -475,7 +475,13 @@ function onIncrementByKey(delta: number) {
 watch(
 	model,
 	model => {
-		if (model !== validLocal.value) {
+		// A model equal to the validated local is usually the echo of what was just
+		// emitted, and the local (what is being typed or dragged, possibly out of
+		// range) is kept. But when nobody is editing, the local has to follow: a
+		// value that came in out of range and then moved to exactly the limit it
+		// was clamped to would otherwise leave the stale local, and the input
+		// stays marked invalid while showing a valid number.
+		if (model !== validLocal.value || (!focused.value && !tweaking.value)) {
 			local.value = model
 		}
 	},
