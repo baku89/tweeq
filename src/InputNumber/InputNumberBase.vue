@@ -11,8 +11,8 @@ import {
 	computed,
 	nextTick,
 	ref,
-	toRef,
 	type StyleValue,
+	toRef,
 	unref,
 	useTemplateRef,
 	watch,
@@ -23,6 +23,7 @@ import {InputTextBase} from '../InputTextBase'
 import {useMultiSelectStore} from '../stores/multiSelect'
 import {type InputEmits} from '../types'
 import {useDrag} from '../use/useDrag'
+import {useLazyModel} from '../use/useLazyModel'
 import {useValidator} from '../use/useValidator'
 import {
 	decimalsOf,
@@ -35,7 +36,9 @@ import * as V from '../validator'
 import InputNumberScales from './InputNumberScales.vue'
 import {type InputNumberProps} from './types'
 
-const model = defineModel<number>({required: true})
+const rawModel = defineModel<number>({required: true})
+// Held back until confirmed while `lazy`; see useLazyModel.
+const {model, commit} = useLazyModel(rawModel, () => props.lazy)
 
 const props = withDefaults(defineProps<InputNumberProps>(), {
 	min: Number.MIN_SAFE_INTEGER,
@@ -51,10 +54,15 @@ const props = withDefaults(defineProps<InputNumberProps>(), {
 
 const emit = defineEmits<InputEmits>()
 
+function emitConfirm() {
+	commit()
+	emit('confirm')
+}
+
 function onReset() {
 	if (props.default !== undefined) {
 		model.value = props.default
-		emit('confirm')
+		emitConfirm()
 	}
 }
 
@@ -365,7 +373,7 @@ const invalid = computed(() => {
 })
 
 function confirm() {
-	emit('confirm')
+	emitConfirm()
 	multi.commit()
 
 	expressionEnabled.value = false
@@ -554,7 +562,7 @@ const multi = useMultiSelectStore().register({
 		}
 	},
 	confirm() {
-		emit('confirm')
+		emitConfirm()
 	},
 })
 

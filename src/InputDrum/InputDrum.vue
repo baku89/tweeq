@@ -1,16 +1,24 @@
 <script lang="ts" setup generic="T">
 import {useElementBounding, useResizeObserver} from '@vueuse/core'
-import {computed, onMounted, ref, shallowRef, watch} from 'vue'
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue'
 
 import {type InputEmits, useLabelizer} from '../types'
 import {useDrag} from '../use/useDrag'
+import {useLazyModel} from '../use/useLazyModel'
 import type {InputDrumProps} from './types'
 
 const props = defineProps<InputDrumProps<T>>()
 
-const model = defineModel<T>({required: true})
+const rawModel = defineModel<T>({required: true})
+// Held back until confirmed while `lazy`; see useLazyModel.
+const {model, commit} = useLazyModel(rawModel, () => props.lazy)
 
 const emit = defineEmits<InputEmits>()
+
+function emitConfirm() {
+	commit()
+	emit('confirm')
+}
 
 const labelizer = useLabelizer(props)
 
@@ -131,7 +139,7 @@ const {dragging} = useDrag($root, {
 	onDragEnd() {
 		// Animate the settle from the fractional drag position to the snapped value.
 		triggerAnim()
-		emit('confirm')
+		emitConfirm()
 	},
 	onClick(state) {
 		// Tapping a peeking neighbour steps toward it.
@@ -141,6 +149,7 @@ const {dragging} = useDrag($root, {
 		const offset = Math.round((x - viewportWidth.value / 2) / cellWidth.value)
 		if (offset !== 0) {
 			setIndex(activeIndex.value + offset)
+			emitConfirm()
 		}
 	},
 })
@@ -169,6 +178,9 @@ const trackStyle = computed(() => ({
 
 // Wheel / trackpad: accumulate until a cell's worth of scroll, then step.
 let wheelAccum = 0
+let wheelTimer: ReturnType<typeof setTimeout> | undefined
+const WHEEL_SETTLE_MS = 300
+onBeforeUnmount(() => clearTimeout(wheelTimer))
 function onWheel(e: WheelEvent) {
 	if (disabled.value) return
 	wheelAccum += e.deltaX || e.deltaY
@@ -178,6 +190,9 @@ function onWheel(e: WheelEvent) {
 		setIndex(activeIndex.value + dir)
 		wheelAccum -= dir * threshold
 	}
+	// A wheel has no end of its own: the turning is confirmed once it rests.
+	clearTimeout(wheelTimer)
+	wheelTimer = setTimeout(emitConfirm, WHEEL_SETTLE_MS)
 }
 
 // Type-ahead: while focused, typing jumps to the option whose label starts with
@@ -197,6 +212,7 @@ function typeAhead(char: string): boolean {
 	)
 	if (i >= 0) {
 		setIndex(i)
+		emitConfirm()
 		return true
 	}
 	return false
@@ -210,10 +226,12 @@ function onKeyDown(e: KeyboardEvent) {
 		// drum handled it.
 		e.stopPropagation()
 		setIndex(activeIndex.value - 1)
+		emitConfirm()
 	} else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
 		e.preventDefault()
 		e.stopPropagation()
 		setIndex(activeIndex.value + 1)
+		emitConfirm()
 	} else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
 		// A printable character — type-ahead. Only swallow it (stopPropagation) when
 		// it actually matched an option; an unmatched key falls through to app-wide
