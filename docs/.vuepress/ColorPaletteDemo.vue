@@ -6,7 +6,7 @@ import {
 	buildSemanticColors,
 	type ColorMode,
 	generateThemeColorsRadix,
-	paletteRepresentatives,
+	PALETTE,
 } from '../../src/theme'
 
 // Local, self-contained theme inputs — this demo computes scales directly and
@@ -37,14 +37,9 @@ const semantics = computed(() =>
 	})
 )
 
-// The representative color of each palette hue (accent L&C, nudged hue) — the
-// same colors the semantics draw from.
-const palette = computed(() =>
-	Object.entries(paletteRepresentatives(accent.value)).map(([name, color]) => ({
-		name,
-		color,
-	}))
-)
+// The palette's own colors, which the semantics draw from (their hue nudged
+// toward the accent, their lightness and chroma kept).
+const palette = Object.entries(PALETTE).map(([name, color]) => ({name, color}))
 
 const semanticRows = computed(() => {
 	const s = semantics.value

@@ -1,8 +1,13 @@
 import {viteBundler} from '@vuepress/bundler-vite'
 import {defaultTheme} from '@vuepress/theme-default'
+import {existsSync} from 'fs'
 import {fileURLToPath} from 'url'
 import glsl from 'vite-plugin-glsl'
 import {defineUserConfig} from 'vuepress'
+
+// A checkout of @qnu/curve beside this one is used in its place when there is one;
+// otherwise the published package is (as in vite.config.ts).
+const curve = fileURLToPath(new URL('../../../curve/src', import.meta.url))
 
 export default defineUserConfig({
 	title: 'Tweeq',
@@ -79,12 +84,9 @@ export default defineUserConfig({
 						find: 'tweeq',
 						replacement: fileURLToPath(new URL('../../src', import.meta.url)),
 					},
-					{
-						find: '@qnu/curve',
-						replacement: fileURLToPath(
-							new URL('../../../curve/src', import.meta.url)
-						),
-					},
+					...(existsSync(curve)
+						? [{find: /^@qnu\/curve(\/.*)?$/, replacement: `${curve}$1`}]
+						: []),
 				],
 			},
 			ssr: {
