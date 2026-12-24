@@ -152,14 +152,24 @@ const {origin, dragging: tweaking} = useDrag($button, {
 	onClick() {
 		if (multi.multiSelected) return
 		const next = !openOnPointerDown
-		// useDrag reports a click from the pointerup handler. A popover shown
-		// *during* pointerup is light-dismissed by that same pointerup's default
-		// action (its target is outside a popover that didn't exist at
-		// pointerdown), so it closes before `click` even fires. Open after the
-		// event has fully run instead.
-		setTimeout(() => {
-			open.value = next
-		})
+		// useDrag reports a click from the pointerup handler. Chrome light-
+		// dismisses an `auto` popover on the press that ends outside it: older
+		// versions did it on pointerup, Chrome 159 does it on `click`, which with
+		// a real mouse is a task of its own after pointerup. A popover shown before
+		// that is closed by it, so open only once the click has been dispatched
+		// (or, should no click follow, a moment later).
+		let done = false
+		const show = () => {
+			if (done) return
+			done = true
+			window.removeEventListener('click', onClickDispatched, true)
+			setTimeout(() => {
+				open.value = next
+			})
+		}
+		const onClickDispatched = () => show()
+		window.addEventListener('click', onClickDispatched, true)
+		setTimeout(show, 300)
 	},
 	onDragStart() {
 		local.value = localOnTweak = decompose(model.value)
