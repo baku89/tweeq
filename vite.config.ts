@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import vue from '@vitejs/plugin-vue'
 import {existsSync, readFileSync} from 'fs'
 import {resolve} from 'path'
@@ -51,6 +52,15 @@ export default defineConfig(({mode}) => {
 			cssCodeSplit: true,
 			rollupOptions: {
 				external: id => (browser ? id === 'vue' : isDependency(id)),
+			},
+		},
+		test: {
+			server: {
+				deps: {
+					// Its ES build imports without extensions, which Node does not
+					// resolve: let vitest transform it as it does the sources.
+					inline: ['@qnu/curve'],
+				},
 			},
 		},
 		ssr: {
