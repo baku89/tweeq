@@ -19,10 +19,13 @@ import {Popover} from '../Popover'
 import {useMultiSelectStore} from '../stores/multiSelect'
 import {useThemeStore} from '../stores/theme'
 import {type InputEmits, useLabelizer} from '../types'
+import {useLazyModel} from '../use/useLazyModel'
 import {unsignedMod} from '../util'
 import type {InputDropdownProps} from './types'
 
-const model = defineModel<T>({required: true})
+const rawModel = defineModel<T>({required: true})
+// Held back until confirmed while `lazy`; see useLazyModel.
+const {model, commit} = useLazyModel(rawModel, () => props.lazy)
 
 const props = withDefaults(defineProps<InputDropdownProps<T>>(), {
 	prefix: '',
@@ -33,6 +36,11 @@ const props = withDefaults(defineProps<InputDropdownProps<T>>(), {
 const labelizer = useLabelizer(props)
 
 const emit = defineEmits<InputEmits>()
+
+function emitConfirm() {
+	commit()
+	emit('confirm')
+}
 
 defineOptions({
 	inheritAttrs: false,
@@ -356,7 +364,7 @@ function onPointerupWhileOpen() {
 
 	if (elapsedFromOpen > 500) {
 		open.value = false
-		emit('confirm')
+		emitConfirm()
 		emit('blur')
 		window.removeEventListener('pointerup', onPointerupWhileOpen)
 	} else {
@@ -387,7 +395,7 @@ function onEnter() {
 	open.value = false
 	// Drop the outside-pointerup guard so a later click doesn't re-confirm.
 	window.removeEventListener('pointerup', onPointerupWhileOpen)
-	emit('confirm')
+	emitConfirm()
 	// Blur the field: while focused the inner InputString keeps showing the typed
 	// partial; dropping focus lets it settle to the selected option's full label
 	// (the same reason clicking an option completes it).
@@ -460,7 +468,7 @@ useMultiSelectStore().register({
 		model.value = value
 	},
 	confirm() {
-		emit('confirm')
+		emitConfirm()
 	},
 })
 </script>
@@ -534,7 +542,7 @@ useMultiSelectStore().register({
 						:key="index"
 						class="option"
 						:class="{
-							active: item === modelValue,
+							active: item === model,
 							current: item === valueAtStart,
 						}"
 						@pointerenter="onSelect(item)"

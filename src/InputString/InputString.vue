@@ -4,11 +4,14 @@ import {computed, nextTick, ref, toRef, useTemplateRef, watch} from 'vue'
 import {InputTextBase} from '../InputTextBase'
 import {useMultiSelectStore} from '../stores/multiSelect'
 import {type InputEmits} from '../types'
+import {useLazyModel} from '../use/useLazyModel'
 import {useValidator} from '../use/useValidator'
 import * as V from '../validator'
 import {type InputStringProps} from './types'
 
-const model = defineModel<string>({required: true})
+const rawModel = defineModel<string>({required: true})
+// Held back until confirmed while `lazy`; see useLazyModel.
+const {model, commit} = useLazyModel(rawModel, () => props.lazy)
 
 const props = defineProps<InputStringProps>()
 
@@ -18,6 +21,11 @@ const props = defineProps<InputStringProps>()
 const validator = computed(() => props.validator ?? V.identity)
 
 const emit = defineEmits<InputEmits>()
+
+function emitConfirm() {
+	commit()
+	emit('confirm')
+}
 
 const local = ref(model.value)
 const display = ref(model.value)
@@ -121,7 +129,7 @@ function onInput(e: Event) {
 }
 
 function confirm() {
-	emit('confirm')
+	emitConfirm()
 	multi.commit()
 
 	expressionEnabled.value = false
@@ -170,12 +178,14 @@ const multi = useMultiSelectStore().register({
 		local.value = value
 	},
 	confirm() {
-		emit('confirm')
+		emitConfirm()
 	},
 })
 
 function onReset() {
-	if (props.default !== undefined) model.value = props.default
+	if (props.default === undefined) return
+	model.value = props.default
+	emitConfirm()
 }
 </script>
 

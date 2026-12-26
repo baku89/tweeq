@@ -236,6 +236,14 @@ watch(() => state.tabs.map(tab => tab.id), ensureActiveTab, {immediate: true})
 		overflow-y auto
 		border-left 1px solid var(--tq-color-border)
 		padding-left var(--tq-rem)
+		// A scroll container clips at its edge, and inputs reach the right edge:
+		// room for their focus ring (also above the first and below the last row),
+		// taken back by the margin so nothing moves.
+		--ring-room 2px
+		padding-block var(--ring-room)
+		padding-right var(--ring-room)
+		margin-block calc(-1 * var(--ring-room))
+		margin-right calc(-1 * var(--ring-room))
 		scroll-fade-mask()
 </style>
 ../stores/useAppStorage

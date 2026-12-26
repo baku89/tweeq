@@ -14,6 +14,14 @@ export type InputPosition = 'start' | 'middle' | 'end'
 export interface InputProps {
 	invalid?: boolean
 	disabled?: boolean
+	/**
+	 * Hold the value back until it is confirmed: a drag let go, a typed value entered, an option
+	 * clicked (not hovered). The input shows what is being edited meanwhile, and `update:modelValue`
+	 * comes once, just before `confirm`. For a value whose every change costs something, as a
+	 * setting written to a device. An input whose every change is already a confirmation (a switch,
+	 * a radio button) is the same either way.
+	 */
+	lazy?: boolean
 	/** What this stands for, to the host of a selection it is part of. */
 	multiSelectData?: unknown
 }
