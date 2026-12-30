@@ -1,4 +1,4 @@
-import type {IconSequence} from 'bndr-js'
+import type {Glyphs} from '@qnu/io'
 import type {Directive} from 'vue'
 
 import type {Placement} from '../Popover/types'
@@ -34,7 +34,7 @@ export type TooltipValue =
 			description?: string
 			/** An icon before the title. */
 			icon?: string
-			shortcut?: IconSequence
+			shortcut?: Glyphs
 			actions?: TooltipActions
 			placement?: Placement
 	  }

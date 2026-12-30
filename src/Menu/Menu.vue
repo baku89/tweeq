@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type {IconSequence} from 'bndr-js'
+import type {Glyphs} from '@qnu/io'
 import {
 	computed,
 	inject,
@@ -31,7 +31,7 @@ interface BaseMenu {
 
 export interface MenuCommand extends BaseMenu {
 	perform: () => void
-	bindIcon?: IconSequence
+	bindIcon?: Glyphs
 	/**
 	 * It is something that is so or not, and choosing it has it the other way: a box at its end,
 	 * ticked where it is so, and with the tick only faintly there where it is not.

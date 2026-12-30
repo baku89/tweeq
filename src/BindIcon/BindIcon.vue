@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type {IconSequence} from 'bndr-js'
+import type {Glyphs} from '@qnu/io'
 
 import {Icon} from '../Icon'
 
 interface Props {
-	icon: IconSequence
+	icon: Glyphs
 }
 
 defineProps<Props>()

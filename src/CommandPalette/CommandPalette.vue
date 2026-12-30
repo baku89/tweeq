@@ -5,6 +5,7 @@ import {computed, ref, shallowRef, useTemplateRef, watch} from 'vue'
 
 import {BindIcon} from '../BindIcon'
 import {Icon} from '../Icon'
+import {glyphOfBind} from '../InputBind/bind'
 import {
 	type ActionItem,
 	type ActionItemOptions,
@@ -205,8 +206,8 @@ function perform(action: ActionItemOptions) {
 						{{ tagOf(action) }}
 					</span>
 					<BindIcon
-						v-if="action.bind?.icon ?? action.hint"
-						:icon="(action.bind?.icon ?? action.hint)!"
+						v-if="glyphOfBind(action.bind) ?? action.hint"
+						:icon="(glyphOfBind(action.bind) ?? action.hint)!"
 						class="action-bind-icon"
 					/>
 				</li>

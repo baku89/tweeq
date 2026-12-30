@@ -1,7 +1,8 @@
-import * as Bndr from 'bndr-js'
-import type {IconSequence} from 'bndr-js'
+import {type Glyphs, Keyboard} from '@qnu/io'
+import {merge} from '@qnu/io/combinators'
 import Case from 'case'
 import {defineStore} from 'pinia'
+import {type Observable, Subscription} from 'rxjs'
 import {
 	computed,
 	markRaw,
@@ -26,8 +27,7 @@ import {
 	tookSelection,
 } from '../CommandPalette/holes'
 import type {MenuCommand, MenuItem} from '../Menu'
-import {capturingBind, sameBind} from '../InputBind/bind'
-import {keyboardTarget} from '../use/keyboardTarget'
+import {capturingBind, glyphOfBind, partsOfBind, pressOfButton, sameBind} from '../InputBind/bind'
 
 interface ActionItemBase {
 	id: string
@@ -50,13 +50,13 @@ interface ActionItemBase {
 	/** What else it is known as, which it is found by when searched for, as well as by its label. */
 	keywords?: readonly string[]
 	/** The keys that do this, if something else handles them, for showing beside it. */
-	hint?: IconSequence
+	hint?: Glyphs
 	perform(...args: any[]): any
 }
 
 export interface ActionItem extends ActionItemBase {
 	label: string
-	bind?: Bndr.Emitter
+	bind?: Observable<unknown>
 	/** The bind as it was given, to tell whether a host has taken it. */
 	bindDescriptor?: BindDescriptor
 }
@@ -71,7 +71,10 @@ export interface ActionGroup {
 	children: Action[]
 }
 
-type BindDescriptor = string | Bndr.Emitter | (string | Bndr.Emitter)[]
+type BindDescriptor =
+	| string
+	| Observable<unknown>
+	| (string | Observable<unknown>)[]
 
 export type ActionOptions = ActionItemOptions | ActionGroupOptions
 
@@ -88,57 +91,24 @@ export interface ActionGroupOptions {
 	children: ActionOptions[]
 }
 
-// 型定義だけを行い、実際の初期化はクライアントサイドでのみ行う
-let keyboard: ReturnType<typeof Bndr.keyboard> | undefined
-let gamepad: ReturnType<typeof Bndr.gamepad> | undefined
-
-// クライアントサイドでのみ初期化する関数
-const initBndr = () => {
-	if (typeof window !== 'undefined' && (!keyboard || !gamepad)) {
-		keyboard = Bndr.keyboard(keyboardTarget())
-		gamepad = Bndr.gamepad()
-	}
-}
-
-function bindDescriptorToEmitter(
+function bindOfDescriptor(
 	descriptor: BindDescriptor
-): Bndr.Emitter | undefined {
-	// SSRの場合は早期リターン
-	if (typeof window === 'undefined') {
-		return undefined
-	}
-
-	// 必要なら初期化
-	initBndr()
-
+): Observable<unknown> | undefined {
 	const binds = Array.isArray(descriptor) ? descriptor : [descriptor]
 
-	const emitters = binds.map(b => {
-		if (typeof b === 'string') {
-			if (b.startsWith('gamepad:')) {
-				// Gamepad
-				const button = b.split(':')[1]
-				return gamepad!.button(button as Bndr.ButtonName).down()
-			} else {
-				const repeat = b.endsWith('?repeat')
-				b = b.replace(/\?.+$/, '')
+	const sources = binds.flatMap((bind): Observable<unknown>[] => {
+		if (typeof bind !== 'string') return [bind]
 
-				// keyboard
-				return keyboard!.hotkey(b, {
-					capture: true,
-					preventDefault: true,
-					repeat,
-				})
-			}
-		}
-		return b
+		const repeat = bind.endsWith('?repeat')
+		const parts = partsOfBind(bind.replace(/\?.+$/, ''))
+		if (parts === null) return []
+
+		return parts.kind === 'gamepad'
+			? [pressOfButton(parts.value)]
+			: [Keyboard.shortcut(parts.value, {preventDefault: true, repeat})]
 	})
 
-	if (emitters.length === 1) {
-		return emitters[0]
-	} else if (emitters.length > 1) {
-		return Bndr.combine(...emitters)
-	}
+	return sources.length > 1 ? merge(...sources) : sources[0]
 }
 
 // Recursively sort each menu / submenu by its items' `order` (ascending, stable
@@ -165,6 +135,9 @@ function buildMenu(
 
 export const useActionsStore = defineStore('actions', () => {
 	const allActions = reactive<Record<string, ActionItem>>({})
+
+	/** What listens to the bind of each action, by its id. */
+	const listening = new Map<string, Subscription>()
 
 	// Registration order, as built up by register(). Exposed (order-sorted, with
 	// extras appended) via the `menu` getter.
@@ -196,7 +169,7 @@ export const useActionsStore = defineStore('actions', () => {
 			return
 		}
 
-		const emitters = new Set<Bndr.Emitter>()
+		const scope = new Subscription()
 
 		for (const option of options) {
 			registerAction(option, menuRaw.value as Action[])
@@ -206,8 +179,7 @@ export const useActionsStore = defineStore('actions', () => {
 			for (const action of options) {
 				delete allActions[action.id]
 			}
-			emitters.forEach(emitter => emitter.dispose())
-			emitters.clear()
+			scope.unsubscribe()
 		})
 
 		function registerAction(option: ActionOptions, parent: Action[]) {
@@ -245,19 +217,18 @@ export const useActionsStore = defineStore('actions', () => {
 		}
 
 		function registerItem(option: ActionItemOptions, parent: Action[]) {
-			if (option.id in allActions) {
-				const existingAction = allActions[option.id]
-				existingAction!.bind?.dispose()
-			}
+			// Registered again, it takes the place of what was there.
+			listening.get(option.id)?.unsubscribe()
+			listening.delete(option.id)
 
 			const label = option.label ? option.label : Case.title(option.id)
 			const bind = option.bind
-				? bindDescriptorToEmitter(option.bind)
+				? bindOfDescriptor(option.bind)
 				: undefined
 
 			const action: ActionItem = markRaw({...option, label, bind, bindDescriptor: option.bind})
 
-			bind?.on(() => {
+			const subscription = bind?.subscribe(() => {
 				// What is pressed while a bind is being captured is for that, and no shortcut.
 				if (capturingBind.value) return
 				// What a host has taken, it does itself, in place of this.
@@ -269,8 +240,9 @@ export const useActionsStore = defineStore('actions', () => {
 
 			allActions[option.id] = action
 
-			if (bind) {
-				emitters.add(bind)
+			if (subscription) {
+				listening.set(option.id, subscription)
+				scope.add(subscription)
 			}
 
 			const index = parent.findIndex(a => a.id === option.id)
@@ -355,7 +327,7 @@ export const useActionsStore = defineStore('actions', () => {
 	const shortcutOf = (id: string) => {
 		const action = allActions[id]
 		if (action === undefined || isTaken(action)) return undefined
-		return action.bind?.icon ?? action.hint
+		return glyphOfBind(action.bind) ?? action.hint
 	}
 
 	/**
@@ -377,7 +349,7 @@ export const useActionsStore = defineStore('actions', () => {
 				{
 					label: described?.label ?? action.label,
 					icon: described?.icon ?? action.icon ?? '',
-					bindIcon: isTaken(action) ? undefined : (action.bind?.icon ?? action.hint),
+					bindIcon: isTaken(action) ? undefined : (glyphOfBind(action.bind) ?? action.hint),
 					perform() {
 						runBeforePerformHooks(action)
 						action.perform(...args)

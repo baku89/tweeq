@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import {Pointer} from '@qnu/io'
 import {useElementSize} from '@vueuse/core'
-import * as Bndr from 'bndr-js'
 import {clamp} from 'lodash-es'
-import {computed, onMounted, useTemplateRef} from 'vue'
+import {computed, useTemplateRef} from 'vue'
 
 import {useAppConfigStore} from '../stores/appConfig'
+import {useIO} from '../use/useIO'
 import {type PaneSplitProps} from './types'
 
 const props = withDefaults(defineProps<PaneSplitProps>(), {
@@ -53,14 +54,11 @@ const secondStyle = computed(() =>
 // Smallest pixel size the divider can drag the fixed pane down to.
 const MIN_PX = 40
 
-onMounted(() => {
-	if (!$divider.value) return
-
+useIO($divider, ($divider, scope) => {
 	let draggingSize = 0
 
-	Bndr.pointer($divider.value)
-		.drag({pointerCapture: true})
-		.on(({type, delta}) => {
+	scope.add(
+		Pointer.drag($divider, {pointerCapture: true}).subscribe(({type, delta}) => {
 			if (type === 'down') draggingSize = size.value
 
 			const d = props.direction === 'horizontal' ? delta[0] : delta[1]
@@ -80,6 +78,7 @@ onMounted(() => {
 				size.value = clamp(draggingSize, 10, 90)
 			}
 		})
+	)
 })
 </script>
 

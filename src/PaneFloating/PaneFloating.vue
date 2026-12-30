@@ -1,7 +1,8 @@
 <script lang="ts" setup>
+import {Pointer} from '@qnu/io'
 import {useCssVar, useElementBounding, useWindowSize} from '@vueuse/core'
-import * as Bndr from 'bndr-js'
-import {computed, onMounted, useTemplateRef, watch} from 'vue'
+import {Subscription} from 'rxjs'
+import {computed, onBeforeUnmount, onMounted, useTemplateRef, watch} from 'vue'
 
 import {Icon} from '../Icon'
 import {useAppConfigStore} from '../stores/appConfig'
@@ -72,20 +73,21 @@ watch([windowSize.width, windowSize.height], ([ww, wh]) => {
 	}
 })
 
+const scope = new Subscription()
+onBeforeUnmount(() => scope.unsubscribe())
+
 onMounted(() => {
 	if (!$top.value || !$right.value || !$left.value || !$bottom.value) return
 
-	Bndr.pointer($left.value)
-		.drag({pointerCapture: true, preventDefault: true})
-		.on(e => onDragHoriz(e, true))
+	const dragOptions = {pointerCapture: true, preventDefault: true}
 
-	Bndr.pointer($right.value)
-		.drag({pointerCapture: true, preventDefault: true})
-		.on(e => onDragHoriz(e, false))
+	scope.add(Pointer.drag($left.value, dragOptions).subscribe(e => onDragHoriz(e, true)))
+
+	scope.add(Pointer.drag($right.value, dragOptions).subscribe(e => onDragHoriz(e, false)))
 
 	let widthAtDragStart = 0
 
-	function onDragHoriz(e: Bndr.DragData, isLeft: boolean) {
+	function onDragHoriz(e: Pointer.DragData, isLeft: boolean) {
 		const p = position.value
 
 		if (e.type === 'down') {
@@ -137,15 +139,11 @@ onMounted(() => {
 		)
 	})
 
-	Bndr.pointer($top.value)
-		.drag({pointerCapture: true, preventDefault: true})
-		.on(e => onDragVert(e, true))
+	scope.add(Pointer.drag($top.value, dragOptions).subscribe(e => onDragVert(e, true)))
 
-	Bndr.pointer($bottom.value)
-		.drag({pointerCapture: true, preventDefault: true})
-		.on(e => onDragVert(e, false))
+	scope.add(Pointer.drag($bottom.value, dragOptions).subscribe(e => onDragVert(e, false)))
 
-	function onDragVert(e: Bndr.DragData, isTop: boolean) {
+	function onDragVert(e: Pointer.DragData, isTop: boolean) {
 		const p = position.value
 
 		if (e.type === 'down') {

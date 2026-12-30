@@ -1,12 +1,12 @@
 <script setup lang="ts">
+import {Keyboard, Pointer} from '@qnu/io'
 import {useElementBounding} from '@vueuse/core'
-import * as Bndr from 'bndr-js'
 import {scalar, vec2} from 'linearly'
 import {clamp, debounce} from 'lodash-es'
+import {map, startWith, withLatestFrom} from 'rxjs'
 import {computed, shallowRef, useTemplateRef, watch} from 'vue'
 
-import {keyboardTarget} from '../use/keyboardTarget'
-import {useBndr} from '../use/useBndr'
+import {useIO} from '../use/useIO'
 import {toPercent} from '../util'
 import type {TimelineProps} from './types'
 
@@ -74,16 +74,18 @@ const emitConfirmDebounced = debounce(() => emit('confirm'), 300)
 const $root = useTemplateRef('$root')
 const {width: containerWidth} = useElementBounding($root)
 
-useBndr($root, $root => {
-	const pointer = Bndr.pointer($root)
-	const pointerScroll = pointer.scroll()
+useIO($root, ($root, scope) => {
+	const center = Pointer.position($root, {coordinate: 'offset'}).pipe(
+		map(([x]) => x),
+		startWith(0)
+	)
 
-	const center = pointer.position({coordinate: 'offset'}).map(([x]) => x)
+	const scroll = Pointer.scroll($root).pipe(
+		withLatestFrom(Keyboard.pressed('option'), center)
+	)
 
-	const altPressed = Bndr.keyboard(keyboardTarget()).pressed('option')
-
-	pointerScroll.on(([x, y]) => {
-		if (altPressed.value) {
+	const subscription = scroll.subscribe(([[x, y], altPressed, center]) => {
+		if (altPressed) {
 			// Zoom in/out
 			let zoomDelta = 1.003 ** y
 
@@ -97,7 +99,7 @@ useBndr($root, $root => {
 			const [start, end] = range.value
 
 			const origin = scalar.fit(
-				center.value ?? 0,
+				center,
 				0,
 				containerWidth.value,
 				start,
@@ -117,6 +119,7 @@ useBndr($root, $root => {
 			range.value = clampRange(vec2.add(range.value, [delta, delta]))
 		}
 	})
+	scope.add(subscription)
 })
 
 const barStyles = computed(() => {

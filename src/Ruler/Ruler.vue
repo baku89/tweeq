@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import {Pointer} from '@qnu/io'
 import {type MaybeElementRef, useElementBounding} from '@vueuse/core'
-import * as Bndr from 'bndr-js'
 import {scalar, vec2} from 'linearly'
 import {range as _range} from 'lodash-es'
 import {computed, ref} from 'vue'
 
-import {useBndr} from '../use/useBndr'
+import {useIO} from '../use/useIO'
 
 type Scale = {value: number; label?: string; opacity?: number}
 
@@ -52,14 +52,16 @@ function toPixels(value: number) {
 	return (value - props.range[0]) * pixelsPerUnit.value
 }
 
-useBndr($root, el => {
-	Bndr.pointer(el)
-		.drag({pointerCapture: true, coordinate: 'offset'})
-		.on(d => {
-			const x = d.current[0]
-			const value = scalar.fit(x, 0, rootWidth.value, ...props.range)
-			emit('drag', value)
-		})
+useIO($root, (el, scope) => {
+	scope.add(
+		Pointer.drag(el, {pointerCapture: true, coordinate: 'offset'}).subscribe(
+			d => {
+				const x = d.current[0]
+				const value = scalar.fit(x, 0, rootWidth.value, ...props.range)
+				emit('drag', value)
+			}
+		)
+	)
 })
 </script>
 <template>

@@ -4,10 +4,10 @@
  * InputBind captures.
  */
 
-import * as Bndr from 'bndr-js'
+import {Gamepad, type GlyphedObservable, type Glyphs} from '@qnu/io'
+import {rising} from '@qnu/io/operators'
+import type {Observable} from 'rxjs'
 import {ref} from 'vue'
-
-import {keyboardTarget} from '../use/keyboardTarget'
 
 /**
  * Whether a bind is being captured: while it is, what is pressed is for whoever is
@@ -83,10 +83,12 @@ export function bindOfEvent(event: KeyboardEvent): string {
 	)
 }
 
-let keyboard: ReturnType<typeof Bndr.keyboard> | undefined
-
-/** One keyboard for every field to listen to: each one made listens to the page for as long as there is a page. */
-export function sharedKeyboard(): ReturnType<typeof Bndr.keyboard> {
-	return (keyboard ??= Bndr.keyboard(keyboardTarget()))
+/** Each press of the button of a gamepad that a bind names: by its name, or by its number. */
+export function pressOfButton(name: string): Observable<void> {
+	const button = /^\d+$/.test(name) ? Number(name) : name
+	return Gamepad.button(button as Gamepad.ButtonName).pipe(rising())
 }
 
+/** How a bind is shown, if what it is made of says so. */
+export const glyphOfBind = (bind?: Observable<unknown>): Glyphs | undefined =>
+	(bind as Partial<GlyphedObservable<unknown>> | undefined)?.glyph

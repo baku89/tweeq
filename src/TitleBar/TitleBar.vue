@@ -3,6 +3,7 @@ import {computed, useTemplateRef} from 'vue'
 import {ref} from 'vue'
 
 import {ColorIcon} from '../ColorIcon'
+import {glyphOfBind} from '../InputBind/bind'
 import {Menu, type MenuItem} from '../Menu'
 import {Popover} from '../Popover'
 import {type ActionItem, useActionsStore} from '../stores/actions'
@@ -34,11 +35,11 @@ const noDrag = computed(() => isMenuShown.value || hasFocusWithin.value)
 function convertToMenuItem(item: MenuItem): MenuItem {
 	if ('separator' in item) return item
 	if ('perform' in item) {
-		// Registered actions carry a Bndr `bind` whose icon is the shortcut hint
+		// Registered actions carry a `bind` whose glyph is the shortcut hint
 		// (dynamic extras have none).
 		return {
 			...item,
-			bindIcon: (item as ActionItem).bind?.icon ?? (item as ActionItem).hint,
+			bindIcon: glyphOfBind((item as ActionItem).bind) ?? (item as ActionItem).hint,
 		}
 	}
 	return {...item, children: item.children.map(convertToMenuItem)}

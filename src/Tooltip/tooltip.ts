@@ -1,4 +1,4 @@
-import type {IconSequence} from 'bndr-js'
+import type {Glyphs} from '@qnu/io'
 import {reactive, shallowRef} from 'vue'
 
 import type {Placement} from '../Popover/types'
@@ -62,7 +62,7 @@ export interface TooltipContent {
 	/** An icon before the title, for what the title names, as a type has one. */
 	icon: string
 	/** The keys that do the same, shown as a menu shows them. */
-	shortcut: IconSequence | null
+	shortcut: Glyphs | null
 	actions: TooltipActions | null
 	placement: Placement
 }

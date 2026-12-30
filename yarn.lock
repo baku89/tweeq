@@ -32,16 +32,13 @@
     "@babel/helper-string-parser" "^7.25.9"
     "@babel/helper-validator-identifier" "^7.25.9"
 
-"@baku89/pave@^0.6.2":
-  version "0.6.2"
-  resolved "https://registry.yarnpkg.com/@baku89/pave/-/pave-0.6.2.tgz#046dae7ad760dcfb6e964a07ef2b3d094317850e"
-  integrity sha512-p4Br2l3nbuDzO1rJ9madVk9AhJZ8iqzLqvGiID1PswEPyHJAPLYaAW5FW8q0VRzLvqDLdAbJx3awtdvJm3B3JQ==
+"@baku89/pave@^1.1.0":
+  version "1.1.0"
+  resolved "https://registry.yarnpkg.com/@baku89/pave/-/pave-1.1.0.tgz#f0f2f21fb12390af2c20067e0f76b85a94196729"
+  integrity sha512-exycKHxXfOfXGTgYUQV35ifOeAme1DcN1jsHlUOuzxIVapGLfwahyvvOxSEngSAjDTYhKIM9yLM+OgBJSuGtKA==
   dependencies:
-    "@types/bezier-js" "^4.1.3"
-    bezier-js "^6.1.4"
-    linearly "0.32.0"
-    paper "^0.12.18"
-    paperjs-offset "^1.0.8"
+    geome "^0.4.0"
+    linearly "^0.39.0"
     svgpath "^2.6.0"
 
 "@bufbuild/protobuf@^2.0.0":
@@ -694,6 +691,20 @@
   resolved "https://registry.yarnpkg.com/@pkgr/core/-/core-0.1.1.tgz#1ec17e2edbec25c8306d424ecfbf13c7de1aaa31"
   integrity sha512-cq8o4cWH0ibXh9VGi5P20Tu9XF/0fFXl9EUinr9QfTM7a7p0oTA4iJRCQWppXR1Pg8dSM0UCItCkPwsk9qWWYA==
 
+"@qnu/curve@^0.1.1":
+  version "0.1.1"
+  resolved "https://registry.yarnpkg.com/@qnu/curve/-/curve-0.1.1.tgz#e13c6e6cc6f4eb9c9773eb8361322420d2e4ec3a"
+  integrity sha512-oayPxPypIYj5udTjz5lJf7uGnNSian2WyYDHo7v0vH8LuvET/6sVaR68OVc9KBOPV4BguPnpjBSh/WEeRokbGA==
+
+"@qnu/io@^0.1.0":
+  version "0.1.0"
+  resolved "https://registry.yarnpkg.com/@qnu/io/-/io-0.1.0.tgz#ffac9df3ed0630d0e88fd111cc19a9e3928fbafa"
+  integrity sha512-J/JIbUFITQl5gQ+SOR7Xue1AhtgYdxOAruUq2+FgsgPhkPhe+O4QtneZPryICXBiX9q20oLgqjrOrBB/uZLmyg==
+  dependencies:
+    case "^1.6.3"
+    linearly "^0.39.1"
+    lodash-es "^4.17.21"
+
 "@radix-ui/colors@^3.0.0":
   version "3.0.0"
   resolved "https://registry.yarnpkg.com/@radix-ui/colors/-/colors-3.0.0.tgz#e8a591a303c44e503bd1212cacf40a09511165e0"
@@ -1019,11 +1030,6 @@
   version "1.0.38"
   resolved "https://registry.yarnpkg.com/@types/argparse/-/argparse-1.0.38.tgz#a81fd8606d481f873a3800c6ebae4f1d768a56a9"
   integrity sha512-ebDJ9b0e702Yr7pWgB0jzm+CX4Srzz8RcXtLJDJB+BSccqMa36uyH/zUsSYao5+BD1ytv3k3rPYCq4mAE1hsXA==
-
-"@types/bezier-js@^4.1.3":
-  version "4.1.3"
-  resolved "https://registry.yarnpkg.com/@types/bezier-js/-/bezier-js-4.1.3.tgz#237d4fe7e9aae7edd0c27a71f9f236f4ddc1c562"
-  integrity sha512-FNVVCu5mx/rJCWBxLTcL7oOajmGtWtBTDjq6DSUWUI12GeePivrZZXz+UgE0D6VYsLEjvExRO03z4hVtu3pTEQ==
 
 "@types/chroma-js@^2.4.3":
   version "2.4.3"
@@ -1947,11 +1953,6 @@ bezier-easing@^2.1.0:
   resolved "https://registry.yarnpkg.com/bezier-easing/-/bezier-easing-2.1.0.tgz#c04dfe8b926d6ecaca1813d69ff179b7c2025d86"
   integrity sha512-gbIqZ/eslnUFC1tjEvtz0sgx+xTK20wDnYMIA27VA04R7w6xxXQPZDbibjA9DTWZRA2CXtwHykkVzlCaAJAZig==
 
-bezier-js@^6.1.4:
-  version "6.1.4"
-  resolved "https://registry.yarnpkg.com/bezier-js/-/bezier-js-6.1.4.tgz#c7828f6c8900562b69d5040afb881bcbdad82001"
-  integrity sha512-PA0FW9ZpcHbojUCMu28z9Vg/fNkwTj5YhusSAjHHDfHDGLxJ6YUKrAN2vk1fP2MMOxVw4Oko16FMlRGVBGqLKg==
-
 binary-extensions@^2.0.0:
   version "2.2.0"
   resolved "https://registry.yarnpkg.com/binary-extensions/-/binary-extensions-2.2.0.tgz#75f502eeaf9ffde42fc98829645be4ea76bd9e2d"
@@ -1961,15 +1962,6 @@ birpc@^0.2.19:
   version "0.2.19"
   resolved "https://registry.yarnpkg.com/birpc/-/birpc-0.2.19.tgz#cdd183a4a70ba103127d49765b4a71349da5a0ca"
   integrity sha512-5WeXXAvTmitV1RqJFppT5QtUiz2p1mRSYU000Jkft5ZUCLJIk4uQriYNO50HknxKwM6jd8utNc66K1qGIwwWBQ==
-
-bndr-js@^0.18.6:
-  version "0.18.6"
-  resolved "https://registry.yarnpkg.com/bndr-js/-/bndr-js-0.18.6.tgz#113eac8eb65339590dca870861f65bebddfe472c"
-  integrity sha512-G3d/YAIXs28S+zuvNRd3Y6OTAzYuAR+1AIz6MlVo0uE9j6BOz1JbPdItcVzVOgNG1s1eBjw/HwcTkdhKLgBMRQ==
-  dependencies:
-    case "^1.6.3"
-    linearly "^0.20.3"
-    lodash-es "^4.17.21"
 
 boolbase@^1.0.0:
   version "1.0.0"
@@ -2823,6 +2815,13 @@ function-bind@^1.1.2:
   resolved "https://registry.yarnpkg.com/function-bind/-/function-bind-1.1.2.tgz#2c02d864d97f3ea6c8830c464cbd11ab6eab7a1c"
   integrity sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA==
 
+geome@^0.4.0:
+  version "0.4.0"
+  resolved "https://registry.yarnpkg.com/geome/-/geome-0.4.0.tgz#9edadfcd7dccd501d7d8ba2da08f7346e926bc88"
+  integrity sha512-chu2UNOJ52bbLMRSvCKyteSPtj92XiRxMcWOKYSr103Mrfs3CoMJLciyUF6Q7DedmO/vE8F9rcUoOURJFq8a3A==
+  dependencies:
+    linearly "^0.39.0"
+
 get-east-asian-width@^1.0.0:
   version "1.2.0"
   resolved "https://registry.yarnpkg.com/get-east-asian-width/-/get-east-asian-width-1.2.0.tgz#5e6ebd9baee6fb8b7b6bd505221065f0cd91f64e"
@@ -3219,20 +3218,10 @@ line-intersect@^3.0.0:
   resolved "https://registry.yarnpkg.com/line-intersect/-/line-intersect-3.0.0.tgz#7e0808c80edda012586e125374af2db4dd62c987"
   integrity sha512-MAkwgBwwpyJhTWZ9EppTTFD6JxzYgh3BZxgI41CA2vSlANu4s5CXyTEJxKU3LRHitcF2vObHvE/s/lHxvKl2Kw==
 
-linearly@0.32.0:
-  version "0.32.0"
-  resolved "https://registry.yarnpkg.com/linearly/-/linearly-0.32.0.tgz#f41d1feb6f518aa38e39e555395c22990c5c9750"
-  integrity sha512-m8pBLZWmcAj3zUcRt9ZBaBa1lcA3sqGJGK248n3wPtdBlAfD2K993ESMcREHDFZofcN/gUW0bAbZu/s7BWVx7g==
-
-linearly@^0.20.3:
-  version "0.20.3"
-  resolved "https://registry.yarnpkg.com/linearly/-/linearly-0.20.3.tgz#b2a938100118422aee7429da88716d7ea826a7b1"
-  integrity sha512-i8+X2PfDKaq3VgpMSp3iej2rwc91ngZY4ecFQTeLPt6LNf/QyAsNVAwny7j7hBPUaue5Gt7SBCFshxhvWsOlOQ==
-
-linearly@^0.33.0:
-  version "0.33.0"
-  resolved "https://registry.yarnpkg.com/linearly/-/linearly-0.33.0.tgz#6b4abce512b4d3193dafa8626827cf6efb82a772"
-  integrity sha512-3BG18pL9rynrPnQSFO/YPbJIWGDlBETQtfNmK1ybee/ivGSnakR8KFcg+rGRpS8imXe7Lhn1bfnEsha2IKYwYg==
+linearly@^0.39.0, linearly@^0.39.1:
+  version "0.39.1"
+  resolved "https://registry.yarnpkg.com/linearly/-/linearly-0.39.1.tgz#67aeb6c337a2443e66b9cacb5dbaf04a37e9ad81"
+  integrity sha512-45oN1rbbyeNirNvK3mR7LLRejQvifevtaGF5UA2F7PmGtrJ08Gsu7lYr0E4UD7zekEkHbIzePyww4XRj5ySiwQ==
 
 linkify-it@^5.0.0:
   version "5.0.0"
@@ -3645,18 +3634,6 @@ pako@^0.2.5:
   resolved "https://registry.yarnpkg.com/pako/-/pako-0.2.9.tgz#f3f7522f4ef782348da8161bad9ecfd51bf83a75"
   integrity sha512-NUcwaKxUxWrZLpDG+z/xZaCgQITkA/Dv4V/T6bw7VON6l1Xz/VnrBqrYjZQ12TamKHzITTfOEIYUj48y2KXImA==
 
-paper@^0.12.18, paper@^0.12.4:
-  version "0.12.18"
-  resolved "https://registry.yarnpkg.com/paper/-/paper-0.12.18.tgz#e024056217a35c36e2b5fda4629310fdc7025c91"
-  integrity sha512-ZSLIEejQTJZuYHhSSqAf4jXOnii0kPhCJGAnYAANtdS72aNwXJ9cP95tZHgq1tnNpvEwgQhggy+4OarviqTCGw==
-
-paperjs-offset@^1.0.8:
-  version "1.0.8"
-  resolved "https://registry.yarnpkg.com/paperjs-offset/-/paperjs-offset-1.0.8.tgz#3ddb297785a45b99126e3da3bca852e3612b3d68"
-  integrity sha512-rUXMtHH4bTNVrCgDcu+x71qyGoPe+01yZtrPD7bowji4VfWiDWzl4EUdRxiZnG5ooPg7b07mk6jVx33hNSojaA==
-  dependencies:
-    paper "^0.12.4"
-
 parent-module@^1.0.0:
   version "1.0.1"
   resolved "https://registry.yarnpkg.com/parent-module/-/parent-module-1.0.1.tgz#691d2709e78c79fae3a156622452d00762caaaa2"
@@ -4009,7 +3986,7 @@ run-parallel@^1.1.9:
   dependencies:
     queue-microtask "^1.2.2"
 
-rxjs@^7.4.0:
+rxjs@^7.4.0, rxjs@^7.8.2:
   version "7.8.2"
   resolved "https://registry.yarnpkg.com/rxjs/-/rxjs-7.8.2.tgz#955bc473ed8af11a002a2be52071bf475638607b"
   integrity sha512-dhKf903U/PQZY6boNNtAGdWbG85WAbjT/1xYoZIC7FAY0yWapOBQVsVrDl58W86//e1VpMNBtRV4MaXfdMySFA==

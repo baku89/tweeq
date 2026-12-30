@@ -1,11 +1,12 @@
 <script lang="ts" setup>
-import * as Bndr from 'bndr-js'
+import {Gamepad, Keyboard} from '@qnu/io'
+import {Subscription} from 'rxjs'
 import {computed, onBeforeUnmount, ref, useTemplateRef, watch} from 'vue'
 
 import {BindIcon} from '../BindIcon'
 import {Icon} from '../Icon'
 import {type InputBoxProps, type InputEmits} from '../types'
-import {bindOfButton, bindOfKeys, capturingBind, partsOfBind, sharedKeyboard} from './bind'
+import {bindOfButton, bindOfKeys, capturingBind, partsOfBind, pressOfButton} from './bind'
 
 /**
  * A key, keys held together, or a button of a gamepad, as a bind is written:
@@ -26,18 +27,10 @@ const listening = ref(false)
 
 const parts = computed(() => partsOfBind(model.value))
 
-/** How the keys are shown, as Bndr has them for a shortcut. */
-const icon = computed(() => {
-	if (parts.value?.kind !== 'keys') return null
-	try {
-		return sharedKeyboard().hotkey(parts.value.value).icon ?? null
-	} catch {
-		return null
-	}
-})
-
-type KeyEvent = {type: string; key: string; pressedKeys: Set<string>; preventDefault(): void}
-type PadEvent = {type: string; name?: string | number; pressed?: boolean}
+/** How the keys are shown, as they are for a shortcut. */
+const icon = computed(() =>
+	parts.value?.kind === 'keys' ? Keyboard.glyph(parts.value.value) : null
+)
 
 let stop: (() => void) | null = null
 
@@ -53,36 +46,42 @@ function begin() {
 	capturingBind.value = true
 	emit('focus')
 
-	const keyboard = sharedKeyboard()
-	const gamepad = Bndr.gamepad()
-
-	const onKey = (e: KeyEvent) => {
-		if (e.type !== 'keydown') return
-		e.preventDefault()
-		if (e.key === 'esc') return end()
-		if (e.key === 'backspace' || e.key === 'delete') return take('')
-		const bind = bindOfKeys(e.key, e.pressedKeys)
+	const onKey = (key: string, pressed: ReadonlySet<string>) => {
+		if (key === 'esc') return end()
+		if (key === 'backspace' || key === 'delete') return take('')
+		const bind = bindOfKeys(key, pressed)
 		if (bind !== null) take(bind)
 	}
-	const onPad = (e: PadEvent) => {
-		if (e.type === 'button' && e.pressed && e.name !== undefined) take(bindOfButton(e.name))
+	// What is held already, as this begins, is no part of what is pressed next.
+	let before: ReadonlySet<string> | null = null
+	const onKeys = (pressed: ReadonlySet<string>) => {
+		const added = before === null ? [] : [...pressed].filter(key => !before!.has(key))
+		before = pressed
+		for (const key of added) {
+			if (listening.value) onKey(key, pressed)
+		}
 	}
 	// What is pressed is for this, and not for the page: a shortcut of the browser's
-	// is not to open its dialog while one is being captured.
+	// is not to open its dialog while one is being captured. Listened to after the
+	// keyboard, which leaves alone a key that something has already claimed.
 	const onRaw = (e: KeyboardEvent) => e.preventDefault()
 	// Pressing anything else lets go of it.
 	const onPress = (e: PointerEvent) => {
 		if ($root.value && !e.composedPath().includes($root.value)) end()
 	}
 
-	keyboard.on(onKey as never)
-	gamepad.on(onPad as never)
-	window.addEventListener('keydown', onRaw, true)
+	const inputs = new Subscription()
+	inputs.add(Keyboard.pressedKeys().subscribe(onKeys))
+	inputs.add(
+		Gamepad.buttons().subscribe(({name, pressed}) => {
+			if (pressed && listening.value) take(bindOfButton(name))
+		})
+	)
+	window.addEventListener('keydown', onRaw)
 	window.addEventListener('pointerdown', onPress, true)
 	stop = () => {
-		keyboard.off(onKey as never)
-		gamepad.off(onPad as never)
-		window.removeEventListener('keydown', onRaw, true)
+		inputs.unsubscribe()
+		window.removeEventListener('keydown', onRaw)
 		window.removeEventListener('pointerdown', onPress, true)
 	}
 }
@@ -111,31 +110,29 @@ function light() {
 		lit = setTimeout(() => (fired.value = false), 400)
 	})
 }
-let unwatch: (() => void) | null = null
+let watching: Subscription | null = null
 watch(
 	() => model.value,
 	bind => {
-		unwatch?.()
-		unwatch = null
+		watching?.unsubscribe()
+		watching = null
 		const said = partsOfBind(bind)
 		if (said === null || typeof window === 'undefined') return
 		const pressed =
 			said.kind === 'gamepad'
-				? Bndr.gamepad().button((/^\d+$/.test(said.value) ? Number(said.value) : said.value) as Bndr.ButtonName).down()
-				: sharedKeyboard().hotkey(said.value, {capture: false, preventDefault: false})
+				? pressOfButton(said.value)
+				: Keyboard.shortcut(said.value)
 		// Not while it is being said again: that press is for it, and not what it says.
-		const onPressed = () => {
+		watching = pressed.subscribe(() => {
 			if (!listening.value) light()
-		}
-		pressed.on(onPressed)
-		unwatch = () => pressed.off(onPressed)
+		})
 	},
 	{immediate: true}
 )
 
 onBeforeUnmount(() => {
 	end()
-	unwatch?.()
+	watching?.unsubscribe()
 	clearTimeout(lit)
 })
 </script>
